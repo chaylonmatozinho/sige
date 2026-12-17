@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { House, Layers, Landmark, Tags, Menu, X, LogOut } from "lucide-react";
+import { House, SquareKanban, Layers, Landmark, Tags, Menu, X, LogOut } from "lucide-react";
 import { cx } from "./ui";
 
 const itens = [
   { href: "/", rotulo: "Início", icone: House },
+  { href: "/projetos", rotulo: "Projetos", icone: SquareKanban },
   { href: "/modalidades", rotulo: "Modalidades", icone: Layers },
   { href: "/centros-custo", rotulo: "Centros de custo", icone: Landmark },
   { href: "/categorias", rotulo: "Categorias de despesa", icone: Tags },

@@ -16,6 +16,15 @@ hospedar na Vercel.
 | H05 | Centros de custo oficiais com PEO por exercício. PEO 2026 carregado (R$ 601.375,00). Novo exercício pode copiar o PEO do anterior. |
 | H06 | Categorias de despesa (24 iniciais) com subcategorias. Desativar em vez de apagar. |
 
+## Sprint 2 (esta entrega)
+
+| História | O que faz |
+| --- | --- |
+| H07 | Cadastro de projeto no padrão do Formulário Projeto Esportes: número 171-26 (sugere o próximo do ano), modalidade, competição, etapa, cidade/UF, datas, responsável, atletas e comissão técnica, justificativa e objetivos. |
+| H08 | Orçamento previsto por categoria (despesa e receita), diárias dos técnicos e os totais do formulário: custo CMP previsto = despesas − receitas; custo do clube = custo CMP + diárias. |
+| H09 | Kanban por situação (em elaboração, aprovado, em andamento, prestação de contas, finalizado, cancelado), com arrastar e soltar no computador e "Mover para" no celular. Filtro por ano e modalidade. |
+| H10 | Anexos do projeto (formulário assinado, orçamentos, documentos da federação…) no Supabase Storage, bucket privado `projetos`, até 20 MB por arquivo. O envio vai direto do navegador ao Storage. |
+
 Pendência de dados: **Basquete Master Masculino/Feminino** ficam sem centro de
 custo até o André confirmar a classificação do Financeiro (aparece um aviso na
 tela inicial).
@@ -44,7 +53,7 @@ curl -X POST http://127.0.0.1:54321/auth/v1/admin/users \
 ## Comandos
 
 ```bash
-npm test           # testes (formatação BR, escolha de exercício)
+npm test           # testes (formatação BR, exercício, número e totais do projeto)
 npm run typecheck
 npm run lint
 npm run build
@@ -55,7 +64,7 @@ npx supabase db reset   # recria o banco local com as migrations e os dados inic
 
 - `supabase/migrations/` tabelas, segurança (RLS: só logados) e dados iniciais
 - `src/proxy.ts` renova a sessão e manda para /login quem não está logado
-- `src/app/(app)/` telas internas: início, modalidades, centros de custo, categorias
+- `src/app/(app)/` telas internas: início, projetos (Kanban, cadastro, anexos), modalidades, centros de custo, categorias
 - `src/app/login/` tela de login
 - `src/lib/` acesso a dados, formatação BR, validação
 
