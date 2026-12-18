@@ -36,10 +36,31 @@ export async function editarCategoria(_p: FormState, form: FormData): Promise<Fo
   if (!nome) return erro("Informe o nome da categoria.");
 
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("categorias_despesa")
-    .update({ nome, ativo: form.get("ativo") === "on" })
-    .eq("id", id);
+  const mudanca: { nome: string; ativo: boolean; parent_id?: string | null } = {
+    nome,
+    ativo: form.get("ativo") === "on",
+  };
+  // "Dentro de" só vem no formulário de categorias sem subcategorias.
+  if (form.has("parent_id")) {
+    const parent_id = texto(form, "parent_id") || null;
+    if (parent_id === id) return erro("Uma categoria não pode ficar dentro dela mesma.");
+    if (parent_id) {
+      const { data: pai } = await supabase
+        .from("categorias_despesa")
+        .select("parent_id")
+        .eq("id", parent_id)
+        .single();
+      if (!pai || pai.parent_id) return erro("Escolha uma categoria principal.");
+    } else {
+      const { count } = await supabase
+        .from("categorias_despesa")
+        .select("id", { count: "exact", head: true })
+        .eq("parent_id", id);
+      if (count) return erro("Esta categoria tem subcategorias.");
+    }
+    mudanca.parent_id = parent_id;
+  }
+  const { error } = await supabase.from("categorias_despesa").update(mudanca).eq("id", id);
   const falha = erroDoBanco(error, "uma categoria");
   if (falha) return falha;
   revalidatePath("/", "layout");

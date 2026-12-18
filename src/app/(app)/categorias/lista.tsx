@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { CornerDownRight, Pencil } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { Badge, Card, Input, Label, Select, Vazio, cx } from "@/components/ui";
 import type { Categoria } from "@/lib/dados";
@@ -39,7 +39,17 @@ export function NovaCategoria({ principais }: { principais: Categoria[] }) {
   );
 }
 
-function Linha({ c, sub = false }: { c: Categoria; sub?: boolean }) {
+function Linha({
+  c,
+  sub = false,
+  principais,
+  temFilhos = false,
+}: {
+  c: Categoria;
+  sub?: boolean;
+  principais: Categoria[];
+  temFilhos?: boolean;
+}) {
   const [editando, setEditando] = useState(false);
 
   if (editando) {
@@ -58,6 +68,23 @@ function Linha({ c, sub = false }: { c: Categoria; sub?: boolean }) {
             aria-label="Nome"
             className="min-w-48 flex-1"
           />
+          {!temFilhos && (
+            <Select
+              name="parent_id"
+              defaultValue={c.parent_id ?? ""}
+              aria-label="Dentro de"
+              className="w-auto min-w-48"
+            >
+              <option value="">— Categoria principal —</option>
+              {principais
+                .filter((p) => p.id !== c.id && (p.ativo || p.id === c.parent_id))
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    Dentro de: {p.nome}
+                  </option>
+                ))}
+            </Select>
+          )}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="ativo" defaultChecked={c.ativo} /> Ativa
           </label>
@@ -76,7 +103,7 @@ function Linha({ c, sub = false }: { c: Categoria; sub?: boolean }) {
 
   return (
     <div className={cx("flex items-center gap-3 px-4 py-2.5", sub && "pl-10")}>
-      {sub && <Plus size={12} className="rotate-45 text-slate-300" aria-hidden />}
+      {sub && <CornerDownRight size={14} className="text-slate-400" aria-hidden />}
       <span
         className={cx(
           "flex-1",
@@ -102,6 +129,7 @@ export function ListaCategorias({ categorias }: { categorias: Categoria[] }) {
   const [mostrarInativas, setMostrarInativas] = useState(false);
   const visiveis = mostrarInativas ? categorias : categorias.filter((c) => c.ativo);
   const principais = visiveis.filter((c) => !c.parent_id);
+  const todasPrincipais = categorias.filter((c) => !c.parent_id);
   const inativas = categorias.filter((c) => !c.ativo).length;
 
   return (
@@ -123,11 +151,15 @@ export function ListaCategorias({ categorias }: { categorias: Categoria[] }) {
         <ul className="divide-y divide-slate-100">
           {principais.map((c) => (
             <li key={c.id}>
-              <Linha c={c} />
+              <Linha
+                c={c}
+                principais={todasPrincipais}
+                temFilhos={categorias.some((s) => s.parent_id === c.id)}
+              />
               {visiveis
                 .filter((s) => s.parent_id === c.id)
                 .map((s) => (
-                  <Linha key={s.id} c={s} sub />
+                  <Linha key={s.id} c={s} sub principais={todasPrincipais} />
                 ))}
             </li>
           ))}

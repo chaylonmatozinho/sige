@@ -77,7 +77,7 @@ export function FormularioProjeto({
     parseBRL(diarias) ?? 0,
   );
 
-  // Categorias ativas, com subcategorias como "Pai › Sub". Mantém a categoria
+  // Categorias ativas em ordem alfabética, com subcategorias como "Sub (Pai)". Mantém a categoria
   // já usada no projeto mesmo que tenha sido desativada depois.
   const usadas = new Set(projeto?.orcamento.map((o) => o.categoria_id));
   const nomePai = new Map(categorias.map((c) => [c.id, c.nome]));
@@ -85,7 +85,7 @@ export function FormularioProjeto({
     .filter((c) => c.ativo || usadas.has(c.id))
     .map((c) => ({
       id: c.id,
-      nome: c.parent_id ? `${nomePai.get(c.parent_id)} › ${c.nome}` : c.nome,
+      nome: c.parent_id ? `${c.nome} (${nomePai.get(c.parent_id)})` : c.nome,
     }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 

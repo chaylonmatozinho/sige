@@ -29,7 +29,13 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
   const [projeto, categorias] = await Promise.all([buscarProjeto(id), listarCategorias()]);
   if (!projeto) notFound();
 
-  const nomeCat = new Map(categorias.map((c) => [c.id, c.nome]));
+  const nomePai = new Map(categorias.map((c) => [c.id, c.nome]));
+  const nomeCat = new Map(
+    categorias.map((c) => [
+      c.id,
+      c.parent_id ? `${c.nome} (${nomePai.get(c.parent_id)})` : c.nome,
+    ]),
+  );
   const ordem = new Map(categorias.map((c) => [c.id, c.ordem]));
   const itens = [...projeto.orcamento].sort(
     (a, b) => (ordem.get(a.categoria_id) ?? 0) - (ordem.get(b.categoria_id) ?? 0),
