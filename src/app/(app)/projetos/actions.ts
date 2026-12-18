@@ -192,9 +192,16 @@ export async function excluirProjeto(_p: FormState, form: FormData): Promise<For
     .from("projeto_anexos")
     .select("caminho")
     .eq("projeto_id", id);
-  if (anexos?.length) {
-    await supabase.storage.from("projetos").remove(anexos.map((a) => a.caminho));
-  }
+  const { data: notas } = await supabase
+    .from("projeto_despesas")
+    .select("nota_caminho")
+    .eq("projeto_id", id)
+    .not("nota_caminho", "is", null);
+  const arquivos = [
+    ...(anexos ?? []).map((a) => a.caminho as string),
+    ...(notas ?? []).map((n) => n.nota_caminho as string),
+  ];
+  if (arquivos.length) await supabase.storage.from("projetos").remove(arquivos);
   const { error } = await supabase.from("projetos").delete().eq("id", id);
   if (error) return erroDoBanco(error, "o projeto")!;
   revalidatePath("/", "layout");
