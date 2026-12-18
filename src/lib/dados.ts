@@ -92,3 +92,157 @@ export async function centrosComPeo(ano: number): Promise<CentroComPeo[]> {
       .map((m) => ({ id: m.id, nome: m.nome })),
   }));
 }
+
+// ---------- Projetos (Sprint 2) ----------
+
+export type ProjetoResumo = {
+  id: string;
+  numero: number;
+  ano: number;
+  competicao: string;
+  etapa: string | null;
+  cidade: string | null;
+  uf: string | null;
+  data_inicio: string | null;
+  data_fim: string | null;
+  responsavel: string | null;
+  situacao: string;
+  diarias_valor: number;
+  modalidade: { id: string; nome: string } | null;
+  custo_clube: number;
+  anexos: number;
+};
+
+export type Projeto = Omit<ProjetoResumo, "custo_clube" | "anexos"> & {
+  modalidade_id: string;
+  data_projeto: string | null;
+  qtd_atletas: number | null;
+  qtd_comissao: number | null;
+  atletas: string | null;
+  justificativa: string | null;
+  objetivos: string | null;
+  observacoes: string | null;
+  diarias_tecnicos: number;
+  diarias_dias: number;
+  atualizado_em: string;
+  orcamento: {
+    id: string;
+    categoria_id: string;
+    despesa_prevista: number;
+    receita_prevista: number;
+  }[];
+  anexos: Anexo[];
+};
+
+export type Anexo = {
+  id: string;
+  nome: string;
+  caminho: string;
+  tipo: string;
+  mime: string | null;
+  tamanho: number | null;
+  criado_em: string;
+  /** Link temporário (1 hora) para abrir o arquivo. */
+  url: string | null;
+};
+
+/** Anos que têm projetos, do mais recente ao mais antigo. */
+export async function anosComProjetos(): Promise<number[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("projetos").select("ano");
+  falhou("anos dos projetos", error);
+  return [...new Set((data ?? []).map((r) => r.ano as number))].sort((a, b) => b - a);
+}
+
+export async function listarProjetos(ano: number): Promise<ProjetoResumo[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("projetos")
+    .select(
+      `id, numero, ano, competicao, etapa, cidade, uf, data_inicio, data_fim, responsavel,
+       situacao, diarias_valor,
+       modalidade:modalidades(id, nome),
+       orcamento:projeto_orcamento(despesa_prevista, receita_prevista),
+       anexos:projeto_anexos(count)`,
+    )
+    .eq("ano", ano)
+    .order("numero", { ascending: false });
+  falhou("projetos", error);
+  return (data ?? []).map((p) => {
+    const despesas = p.orcamento.reduce((s, o) => s + Number(o.despesa_prevista), 0);
+    const receitas = p.orcamento.reduce((s, o) => s + Number(o.receita_prevista), 0);
+    const diarias = Number(p.diarias_valor);
+    return {
+      id: p.id,
+      numero: p.numero,
+      ano: p.ano,
+      competicao: p.competicao,
+      etapa: p.etapa,
+      cidade: p.cidade,
+      uf: p.uf,
+      data_inicio: p.data_inicio,
+      data_fim: p.data_fim,
+      responsavel: p.responsavel,
+      situacao: p.situacao,
+      diarias_valor: diarias,
+      modalidade: umOuNada(p.modalidade),
+      custo_clube: Math.round((despesas - receitas + diarias) * 100) / 100,
+      anexos: (p.anexos as unknown as { count: number }[])[0]?.count ?? 0,
+    };
+  });
+}
+
+export async function buscarProjeto(id: string): Promise<Projeto | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("projetos")
+    .select(
+      `*, modalidade:modalidades(id, nome),
+       orcamento:projeto_orcamento(id, categoria_id, despesa_prevista, receita_prevista),
+       anexos:projeto_anexos(id, nome, caminho, tipo, mime, tamanho, criado_em)`,
+    )
+    .eq("id", id)
+    .order("criado_em", { referencedTable: "projeto_anexos", ascending: false })
+    .maybeSingle();
+  if (error?.code === "22P02") return null; // id que não é uuid
+  falhou("projeto", error);
+  if (!data) return null;
+  const anexos = (data.anexos ?? []) as Omit<Anexo, "url">[];
+  const links = anexos.length
+    ? await supabase.storage.from("projetos").createSignedUrls(
+        anexos.map((a) => a.caminho),
+        3600,
+      )
+    : { data: [] };
+  const urlPor = new Map((links.data ?? []).map((l) => [l.path, l.signedUrl]));
+  return {
+    ...data,
+    anexos: anexos.map((a) => ({ ...a, url: urlPor.get(a.caminho) ?? null })),
+    diarias_valor: Number(data.diarias_valor),
+    modalidade: umOuNada(data.modalidade),
+    orcamento: (data.orcamento ?? []).map(
+      (o: { despesa_prevista: number; receita_prevista: number }) => ({
+        ...o,
+        despesa_prevista: Number(o.despesa_prevista),
+        receita_prevista: Number(o.receita_prevista),
+      }),
+    ),
+  } as Projeto;
+}
+
+/** Próximo número livre no ano (maior número + 1). */
+export async function proximoNumero(ano: number): Promise<number> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("projetos")
+    .select("numero")
+    .eq("ano", ano)
+    .order("numero", { ascending: false })
+    .limit(1);
+  falhou("numeração", error);
+  return ((data?.[0]?.numero as number | undefined) ?? 0) + 1;
+}
+
+function umOuNada<T>(v: T | T[] | null): T | null {
+  return Array.isArray(v) ? (v[0] ?? null) : v;
+}
