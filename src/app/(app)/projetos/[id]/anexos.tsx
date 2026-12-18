@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FileText, Image as ImageIcon, Paperclip, Trash2, Upload } from "lucide-react";
 import { Card, Select } from "@/components/ui";
 import type { Anexo } from "@/lib/dados";
+import { LIMITE_MB, nomeSeguro, tamanhoArquivo as tamanho } from "@/lib/arquivos";
 import { formatDate } from "@/lib/format";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { excluirAnexo, registrarAnexo } from "../actions";
@@ -16,24 +17,6 @@ const TIPOS = [
   { id: "comprovante", rotulo: "Comprovante" },
   { id: "outro", rotulo: "Outro" },
 ];
-const LIMITE_MB = 20;
-
-function tamanho(bytes: number | null) {
-  if (!bytes) return "";
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
-}
-
-/** Nome seguro para o Storage: sem acentos, espaços ou símbolos. */
-function nomeSeguro(nome: string) {
-  return (
-    nome
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^A-Za-z0-9._-]+/g, "_")
-      .slice(-80) || "arquivo"
-  );
-}
 
 export function Anexos({ projetoId, anexos }: { projetoId: string; anexos: Anexo[] }) {
   const router = useRouter();
