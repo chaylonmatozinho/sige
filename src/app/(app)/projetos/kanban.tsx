@@ -126,7 +126,7 @@ export function Kanban({ projetos }: { projetos: ProjetoResumo[] }) {
           {erro}
         </p>
       )}
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto lg:gap-2 xl:gap-3 px-4 pb-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
         {SITUACOES.map((s) => {
           const daColuna = lista.filter((p) => p.situacao === s.id);
           return (
@@ -146,7 +146,7 @@ export function Kanban({ projetos }: { projetos: ProjetoResumo[] }) {
                 if (id) mover(id, s.id);
               }}
               className={cx(
-                "flex w-72 shrink-0 snap-start flex-col rounded-xl bg-slate-100 p-2 transition",
+                "flex min-h-40 w-72 shrink-0 snap-start flex-col rounded-xl bg-slate-100 p-2 transition lg:min-h-[60vh] lg:w-auto lg:min-w-36 lg:flex-1 lg:shrink",
                 alvo === s.id && "bg-marca-100 ring-2 ring-marca-600",
               )}
             >
