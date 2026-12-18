@@ -23,7 +23,8 @@ export default async function ProjetosPage({ searchParams }: PageProps<"/projeto
     `/projetos?ano=${a}${m ? `&modalidade=${m}` : ""}`;
 
   return (
-    <>
+    // data-tela-larga: o layout libera a largura toda para o Kanban.
+    <div data-tela-larga>
       <PageHeader
         titulo="Projetos"
         descricao="Viagens e competições. Arraste os cartões entre as colunas para mudar a situação."
@@ -83,6 +84,6 @@ export default async function ProjetosPage({ searchParams }: PageProps<"/projeto
       </div>
 
       <Kanban projetos={visiveis} />
-    </>
+    </div>
   );
 }
