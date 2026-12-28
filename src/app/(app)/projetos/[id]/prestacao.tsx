@@ -70,7 +70,7 @@ export function Prestacao({
 
   return (
     <Card>
-      <h2 className="flex items-center gap-2 border-b border-slate-200 px-4 py-3 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 border-b border-slate-200 px-4 py-3 text-lg font-bold tracking-tight">
         <ClipboardCheck size={16} aria-hidden /> Prestação de contas
       </h2>
       <div className="space-y-3 p-4">

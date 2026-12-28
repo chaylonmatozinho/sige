@@ -10,7 +10,7 @@ import { criarCategoria, editarCategoria } from "./actions";
 export function NovaCategoria({ principais }: { principais: Categoria[] }) {
   return (
     <Card className="mb-6 p-4">
-      <h2 className="mb-3 text-sm font-semibold">Nova categoria ou subcategoria</h2>
+      <h2 className="mb-3 text-lg font-bold tracking-tight">Nova categoria ou subcategoria</h2>
       <ActionForm
         action={criarCategoria}
         resetOnSuccess
@@ -117,7 +117,7 @@ function Linha({
       <button
         aria-label={`Editar ${c.nome}`}
         onClick={() => setEditando(true)}
-        className="rounded-md p-2 text-slate-500 hover:bg-slate-100"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
       >
         <Pencil size={16} />
       </button>
@@ -135,7 +135,7 @@ export function ListaCategorias({ categorias }: { categorias: Categoria[] }) {
   return (
     <Card>
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-        <h2 className="text-sm font-semibold">{principais.length} categorias</h2>
+        <h2 className="text-lg font-bold tracking-tight">{principais.length} categorias</h2>
         {inativas > 0 && (
           <label className="flex items-center gap-2 text-xs text-slate-600">
             <input

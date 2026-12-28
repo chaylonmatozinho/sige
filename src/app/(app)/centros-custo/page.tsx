@@ -20,14 +20,14 @@ export default async function CentrosPage({ searchParams }: PageProps<"/centros-
         titulo="Centros de custo"
         descricao="PEO aprovado, realizado e saldo de cada centro oficial no exercício."
       >
-        <nav aria-label="Exercício" className="flex gap-1 rounded-lg bg-slate-200 p-1">
+        <nav aria-label="Exercício" className="inline-flex gap-1 rounded-lg bg-marca-900 p-1">
           {opcoesDeAno(anos, ano).map((a) => (
             <Link
               key={a}
               href={`/centros-custo?ano=${a}`}
               className={cx(
-                "rounded-md px-3 py-1 text-sm font-medium",
-                a === ano ? "bg-white shadow-sm" : "text-slate-600 hover:text-slate-900",
+                "flex min-h-10 items-center rounded-md px-4 text-sm font-semibold",
+                a === ano ? "bg-white text-slate-900" : "text-marca-50 hover:text-white",
               )}
             >
               {a}

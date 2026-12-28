@@ -27,24 +27,24 @@ export default async function ProjetosPage({ searchParams }: PageProps<"/projeto
     <div data-tela-larga>
       <PageHeader
         titulo="Projetos"
-        descricao="Viagens e competições. Arraste os cartões entre as colunas para mudar a situação."
+        descricao="Viagens e competições, da elaboração à prestação de contas."
       >
         <Link
           href="/projetos/novo"
-          className="inline-flex items-center gap-1 rounded-lg bg-marca-800 px-3 py-2 text-sm font-medium text-white hover:bg-marca-900"
+          className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-bola px-5 font-bold text-slate-900 transition-colors hover:bg-bola-forte"
         >
-          <Plus size={16} /> Novo projeto
+          <Plus size={18} aria-hidden /> Novo projeto
         </Link>
       </PageHeader>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center [&>nav]:max-w-[100vw]">
         <nav aria-label="Ano" className="flex gap-1 rounded-lg bg-slate-200 p-1">
           {opcoesAno.map((a) => (
             <Link
               key={a}
               href={link(a)}
               className={cx(
-                "rounded-md px-3 py-1 text-sm font-medium",
+                "flex min-h-9 items-center rounded-md px-3 text-sm font-semibold",
                 a === ano ? "bg-white shadow-sm" : "text-slate-600 hover:text-slate-900",
               )}
             >
@@ -53,12 +53,12 @@ export default async function ProjetosPage({ searchParams }: PageProps<"/projeto
           ))}
         </nav>
         {usadas.size > 1 && (
-          <nav aria-label="Modalidade" className="flex flex-wrap gap-1 text-sm">
+          <nav aria-label="Modalidade" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 text-sm whitespace-nowrap sm:mx-0 sm:flex-wrap sm:px-0">
             <Link
               href={link(ano, "")}
               className={cx(
-                "rounded-full px-3 py-1",
-                !filtro ? "bg-marca-800 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200",
+                "flex min-h-9 items-center rounded-lg px-3 font-medium",
+                !filtro ? "bg-marca-800 text-white" : "bg-white text-slate-700 hover:bg-marca-50",
               )}
             >
               Todas
@@ -70,10 +70,10 @@ export default async function ProjetosPage({ searchParams }: PageProps<"/projeto
                   key={m.id}
                   href={link(ano, m.id)}
                   className={cx(
-                    "rounded-full px-3 py-1",
+                    "flex min-h-9 items-center rounded-lg px-3 font-medium",
                     filtro === m.id
                       ? "bg-marca-800 text-white"
-                      : "bg-white text-slate-600 ring-1 ring-slate-200",
+                      : "bg-white text-slate-700 hover:bg-marca-50",
                   )}
                 >
                   {m.nome}

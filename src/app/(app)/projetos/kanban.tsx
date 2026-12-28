@@ -35,14 +35,17 @@ function Cartao({
         arrastando(p.id);
       }}
       onDragEnd={() => arrastando(null)}
-      className="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-sm active:cursor-grabbing"
+      className="cursor-grab rounded-lg bg-white p-3.5 transition-shadow hover:shadow-md hover:shadow-marca-950/10 active:cursor-grabbing"
     >
       <Link href={`/projetos/${p.id}`} className="block">
-        <p className="text-xs font-semibold text-marca-800">
-          {numeroProjeto(p.numero, p.ano)}
-          {p.modalidade && <span className="font-normal text-slate-500"> · {p.modalidade.nome}</span>}
+        <p className="letreiro text-3xl text-marca-800">
+          {String(p.numero).padStart(3, "0")}
+          <span className="align-top text-[0.45em] text-slate-400">
+            -{String(p.ano % 100).padStart(2, "0")}
+          </span>
         </p>
-        <p className="mt-1 text-sm font-medium leading-snug">
+        {p.modalidade && <p className="mt-2 text-xs text-slate-500">{p.modalidade.nome}</p>}
+        <p className="mt-0.5 text-sm leading-snug font-semibold">
           {p.competicao}
           {p.etapa && <span className="text-slate-500"> – {p.etapa}</span>}
         </p>
@@ -58,8 +61,8 @@ function Cartao({
             </p>
           )}
         </div>
-        <div className="mt-2 flex items-center justify-between text-xs">
-          <span className="font-medium tabular-nums text-slate-700" title="Custo previsto do clube">
+        <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-2.5 text-sm">
+          <span className="font-semibold tabular-nums" title="Custo previsto do clube">
             {formatBRL(p.custo_clube)}
           </span>
           {p.anexos > 0 && (
@@ -74,7 +77,7 @@ function Cartao({
         aria-label={`Mover ${numeroProjeto(p.numero, p.ano)}`}
         value={p.situacao}
         onChange={(e) => mover(p.id, e.target.value)}
-        className="mt-2 w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-600 lg:hidden"
+        className="mt-3 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-base text-slate-700 lg:hidden"
       >
         {SITUACOES.map((s) => (
           <option key={s.id} value={s.id}>
@@ -110,7 +113,7 @@ export function Kanban({ projetos }: { projetos: ProjetoResumo[] }) {
 
   if (!projetos.length) {
     return (
-      <p className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
+      <p className="rounded-xl bg-white p-10 text-center text-sm text-slate-500">
         Nenhum projeto neste ano.{" "}
         <Link href="/projetos/novo" className="font-medium text-marca-800 underline">
           Cadastrar o primeiro
@@ -146,11 +149,11 @@ export function Kanban({ projetos }: { projetos: ProjetoResumo[] }) {
                 if (id) mover(id, s.id);
               }}
               className={cx(
-                "flex min-h-40 w-72 shrink-0 snap-start flex-col rounded-xl bg-slate-100 p-2 transition lg:min-h-[60vh] lg:w-auto lg:min-w-36 lg:flex-1 lg:shrink",
+                "flex min-h-40 w-[82vw] max-w-80 shrink-0 snap-start scroll-ml-4 flex-col rounded-xl bg-slate-200 p-2 transition lg:min-h-[60vh] lg:w-auto lg:min-w-36 lg:flex-1 lg:shrink",
                 alvo === s.id && "bg-marca-100 ring-2 ring-marca-600",
               )}
             >
-              <h2 className="flex items-center gap-2 px-1 pb-2 text-sm font-semibold">
+              <h2 className="flex items-center gap-2 px-1.5 pt-1.5 pb-3 text-sm font-bold">
                 <span className={cx("h-2.5 w-2.5 rounded-full", s.cor)} aria-hidden />
                 {s.rotulo}
                 <span className="ml-auto rounded-full bg-white px-2 text-xs font-medium text-slate-500">
