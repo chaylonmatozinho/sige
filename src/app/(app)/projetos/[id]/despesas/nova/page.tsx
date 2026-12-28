@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 import { buscarProjeto, listarCategorias } from "@/lib/dados";
+import { iaAtiva } from "@/lib/ia";
 import { numeroProjeto } from "@/lib/projetos";
 import { FormularioDespesa } from "../formulario";
 
@@ -33,6 +34,7 @@ export default async function NovaDespesaPage({
         categorias={categorias}
         categoriasDoOrcamento={projeto.orcamento.map((o) => o.categoria_id)}
         adiantamentos={projeto.adiantamentos}
+        iaAtiva={iaAtiva()}
         aviso={ok ? "Despesa salva. Pode lançar a próxima." : undefined}
         dataPadrao={typeof data === "string" ? data : undefined}
       />

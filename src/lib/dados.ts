@@ -295,3 +295,15 @@ export async function proximoNumero(ano: number): Promise<number> {
 function umOuNada<T>(v: T | T[] | null): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }
+
+/** Categorias que aparecem no orçamento previsto do projeto. */
+export async function buscarOrcamentoCategorias(projetoId: string): Promise<string[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("projeto_orcamento")
+    .select("categoria_id")
+    .eq("projeto_id", projetoId);
+  if (error?.code === "22P02") return []; // id que não é uuid
+  falhou("orçamento do projeto", error);
+  return (data ?? []).map((o) => o.categoria_id as string);
+}

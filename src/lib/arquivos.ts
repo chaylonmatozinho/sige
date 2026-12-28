@@ -18,3 +18,6 @@ export function nomeSeguro(nome: string) {
       .slice(-80) || "arquivo"
   );
 }
+
+/** Limite do que vai para a IA (a Vercel aceita até 4,5 MB por requisição). */
+export const LIMITE_LEITURA_MB = 4;

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 import { buscarProjeto, listarCategorias } from "@/lib/dados";
+import { iaAtiva } from "@/lib/ia";
 import { numeroProjeto } from "@/lib/projetos";
 import { FormularioDespesa } from "../formulario";
 import { ExcluirDespesa } from "./excluir";
@@ -32,6 +33,7 @@ export default async function EditarDespesaPage({
         categorias={categorias}
         categoriasDoOrcamento={projeto.orcamento.map((o) => o.categoria_id)}
         adiantamentos={projeto.adiantamentos}
+        iaAtiva={iaAtiva()}
         despesa={despesa}
       />
       <ExcluirDespesa id={despesa.id} />
