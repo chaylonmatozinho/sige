@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cx } from "./ui";
 import { formatBRL, formatPercent } from "@/lib/format";
 import { faixaUso, saldoPeo } from "@/lib/orcamento";
@@ -9,7 +10,16 @@ const cores = {
 };
 
 /** PEO, realizado, saldo e percentual usado de um centro de custo (H21). */
-export function UsoPeo({ peo, realizado }: { peo: number; realizado: number }) {
+export function UsoPeo({
+  peo,
+  realizado,
+  href,
+}: {
+  peo: number;
+  realizado: number;
+  /** Tela com as despesas que formam o realizado (H23). */
+  href?: string;
+}) {
   const s = saldoPeo(peo, realizado);
   const faixa = faixaUso(s);
   return (
@@ -24,7 +34,15 @@ export function UsoPeo({ peo, realizado }: { peo: number; realizado: number }) {
         <Valor rotulo="Usado" alerta={faixa === "estourou"}>
           {s.usado === null ? "sem PEO" : formatPercent(s.usado)}
         </Valor>
-        <Valor rotulo="Realizado">{formatBRL(s.realizado)}</Valor>
+        <Valor rotulo="Realizado">
+          {href && realizado > 0 ? (
+            <Link href={href} className="text-marca-800 underline underline-offset-2">
+              {formatBRL(s.realizado)}
+            </Link>
+          ) : (
+            formatBRL(s.realizado)
+          )}
+        </Valor>
         <Valor rotulo="PEO">{formatBRL(s.peo)}</Valor>
         <Valor rotulo="Saldo" alerta={s.saldo < 0}>
           {formatBRL(s.saldo)}

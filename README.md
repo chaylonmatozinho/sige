@@ -25,7 +25,17 @@ hospedar na Vercel.
 | H09 | Kanban por situação (em elaboração, aprovado, em andamento, prestação de contas, finalizado, cancelado), com arrastar e soltar no computador e "Mover para" no celular. Filtro por ano e modalidade. |
 | H10 | Anexos do projeto (formulário assinado, orçamentos, documentos da federação…) no Supabase Storage, bucket privado `projetos`, até 20 MB por arquivo. O envio vai direto do navegador ao Storage. |
 
-## Sprint 5 (esta entrega)
+## Sprint 6 (esta entrega)
+
+| História | O que faz |
+| --- | --- |
+| H22 | Tela Gastos: total por modalidade e por categoria (com subcategorias), por ano, mês ou entre duas datas, e gráfico de janeiro a dezembro. Conta pela data da nota, como o saldo do PEO. |
+| H23 | Tocar num valor mostra as despesas que o formam, e cada despesa abre para conferir. Vale também para o Realizado no Início e em Centros de custo. |
+| H24 | Exportar em Excel: em Centros de custo, PEO, gasto de cada mês, realizado, saldo e percentuais; em Gastos, o período e os filtros da tela. Gerado no navegador (`src/lib/planilhas.ts`). |
+
+Sem migration: usa as tabelas das sprints anteriores.
+
+## Sprint 5 (entregue)
 
 | História | O que faz |
 | --- | --- |
@@ -85,7 +95,7 @@ npx supabase db reset   # recria o banco local com as migrations e os dados inic
 
 - `supabase/migrations/` tabelas, segurança (RLS: só logados) e dados iniciais
 - `src/proxy.ts` renova a sessão e manda para /login quem não está logado
-- `src/app/(app)/` telas internas: início, projetos (Kanban, cadastro, anexos), modalidades, centros de custo, categorias
+- `src/app/(app)/` telas internas: início, projetos (Kanban, cadastro, anexos), gastos, modalidades, centros de custo, categorias
 - `src/app/login/` tela de login
 - `src/lib/` acesso a dados, formatação BR, validação
 

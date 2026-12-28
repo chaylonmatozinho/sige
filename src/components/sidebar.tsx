@@ -3,13 +3,24 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { House, SquareKanban, Layers, Landmark, Tags, Ellipsis, X, LogOut } from "lucide-react";
+import {
+  House,
+  SquareKanban,
+  Layers,
+  Landmark,
+  Tags,
+  ChartColumn,
+  Ellipsis,
+  X,
+  LogOut,
+} from "lucide-react";
 import { cx } from "./ui";
 
 /** `curto`: nome na barra do celular. Sem ele, o item fica dentro de "Mais". */
 const itens = [
   { href: "/", rotulo: "Início", curto: "Início", icone: House },
   { href: "/projetos", rotulo: "Projetos", curto: "Projetos", icone: SquareKanban },
+  { href: "/gastos", rotulo: "Gastos", curto: "Gastos", icone: ChartColumn },
   { href: "/centros-custo", rotulo: "Centros de custo", curto: "Centros", icone: Landmark },
   { href: "/modalidades", rotulo: "Modalidades", icone: Layers },
   { href: "/categorias", rotulo: "Categorias", icone: Tags },

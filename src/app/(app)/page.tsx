@@ -7,6 +7,7 @@ import { Card, Vazio, cx } from "@/components/ui";
 import { anosComPeo, centrosComPeo, listarModalidades, listarProjetos } from "@/lib/dados";
 import { formatBRL, formatDate, formatPercent } from "@/lib/format";
 import { escolherAno } from "@/lib/ano";
+import { linkGastos } from "@/lib/gastos";
 import { saldoPeo } from "@/lib/orcamento";
 import { numeroProjeto, SITUACOES } from "@/lib/projetos";
 
@@ -60,7 +61,14 @@ export default async function InicioPage() {
           </div>
           <dl className="grid grid-cols-[auto_auto_auto] justify-between gap-x-5 lg:gap-x-10">
             <Placar rotulo="PEO aprovado">{formatBRL(s.peo)}</Placar>
-            <Placar rotulo="Realizado">{formatBRL(s.realizado)}</Placar>
+            <Placar rotulo="Realizado">
+              <Link
+                href={linkGastos({ tipo: "ano", ano })}
+                className="underline decoration-white/50 underline-offset-4 hover:decoration-bola"
+              >
+                {formatBRL(s.realizado)}
+              </Link>
+            </Placar>
             <Placar rotulo="Usado">{s.usado === null ? "sem PEO" : formatPercent(s.usado)}</Placar>
           </dl>
         </div>
@@ -149,7 +157,11 @@ export default async function InicioPage() {
                 {comGasto.map((c) => (
                   <li key={c.id} className="p-4">
                     <p className="mb-2 font-semibold">{c.nome}</p>
-                    <UsoPeo peo={c.valor_peo} realizado={c.realizado} />
+                    <UsoPeo
+                      peo={c.valor_peo}
+                      realizado={c.realizado}
+                      href={linkGastos({ tipo: "ano", ano }, { centro: c.id })}
+                    />
                   </li>
                 ))}
               </ul>
