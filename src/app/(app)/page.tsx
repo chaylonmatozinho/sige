@@ -4,6 +4,7 @@ import { Card, PageHeader, Vazio, cx } from "@/components/ui";
 import { anosComPeo, centrosComPeo, listarModalidades } from "@/lib/dados";
 import { formatBRL, formatPercent } from "@/lib/format";
 import { escolherAno } from "@/lib/ano";
+import { linkGastos } from "@/lib/gastos";
 import { saldoPeo } from "@/lib/orcamento";
 
 export default async function InicioPage() {
@@ -28,7 +29,11 @@ export default async function InicioPage() {
 
   const cards = [
     { rotulo: `PEO aprovado ${ano}`, valor: formatBRL(s.peo) },
-    { rotulo: "Realizado", valor: formatBRL(s.realizado) },
+    {
+      rotulo: "Realizado",
+      valor: formatBRL(s.realizado),
+      href: linkGastos({ tipo: "ano", ano }),
+    },
     { rotulo: "Saldo", valor: formatBRL(s.saldo), alerta: s.saldo < 0 },
     { rotulo: "PEO usado", valor: s.usado === null ? "sem PEO" : formatPercent(s.usado) },
   ];
@@ -42,7 +47,7 @@ export default async function InicioPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((c) => (
-          <Link key={c.rotulo} href={`/centros-custo?ano=${ano}`}>
+          <Link key={c.rotulo} href={c.href ?? `/centros-custo?ano=${ano}`}>
             <Card className="h-full p-4 transition hover:border-marca-600">
               <p className="text-xs font-medium text-slate-500">{c.rotulo}</p>
               <p
@@ -80,7 +85,11 @@ export default async function InicioPage() {
             {comGasto.map((c) => (
               <li key={c.id} className="px-4 py-3">
                 <p className="mb-2 text-sm font-medium">{c.nome}</p>
-                <UsoPeo peo={c.valor_peo} realizado={c.realizado} />
+                <UsoPeo
+                  peo={c.valor_peo}
+                  realizado={c.realizado}
+                  href={linkGastos({ tipo: "ano", ano }, { centro: c.id })}
+                />
               </li>
             ))}
           </ul>

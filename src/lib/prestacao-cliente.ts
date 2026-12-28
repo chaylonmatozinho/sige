@@ -33,7 +33,11 @@ export async function baixarNota(d: Despesa): Promise<NotaBaixada> {
 }
 
 export function salvarArquivo(bytes: Uint8Array, nome: string) {
-  const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }));
+  salvarBlob(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }), nome);
+}
+
+export function salvarBlob(arquivo: Blob, nome: string) {
+  const url = URL.createObjectURL(arquivo);
   const a = document.createElement("a");
   a.href = url;
   a.download = nome;
