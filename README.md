@@ -81,6 +81,17 @@ curl -X POST http://127.0.0.1:54321/auth/v1/admin/users \
   -d '{"email":"andre@exemplo.com","password":"troque-esta-senha","email_confirm":true}'
 ```
 
+## Simular com mais projetos (só no computador)
+
+Com o Supabase local rodando, carrega 106 projetos fictícios de 2026 e 2027, com
+despesas, adiantamentos e o PEO de 2027 (2026 + 6%). Não mexe no que já existe.
+2027 é mostrado como se hoje fosse 15/08/2027.
+
+```bash
+supabase/simulacao/simular.sh carregar
+supabase/simulacao/simular.sh remover   # tira só o que foi carregado
+```
+
 ## Comandos
 
 ```bash
