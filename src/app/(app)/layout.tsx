@@ -8,11 +8,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (!user) redirect("/login");
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">
       <Sidebar email={user.email ?? ""} sair={sair} />
-      <div className="lg:pl-64">
-        <main className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8 has-[[data-tela-larga]]:max-w-none">{children}</main>
-      </div>
+      {/* No celular sobra espaço embaixo para a barra de navegação. */}
+      <main className="mx-auto max-w-[80rem] px-4 pt-(--topo) pb-28 sm:px-6 lg:px-8 lg:pb-16 has-[[data-tela-larga]]:max-w-[110rem]">
+        {children}
+      </main>
     </div>
   );
 }

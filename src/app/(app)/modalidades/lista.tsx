@@ -24,7 +24,7 @@ function OpcoesCentro({ centros }: { centros: CentroCusto[] }) {
 export function NovaModalidade({ centros }: { centros: CentroCusto[] }) {
   return (
     <Card className="mb-6 p-4">
-      <h2 className="mb-3 text-sm font-semibold">Nova modalidade ou unidade gerencial</h2>
+      <h2 className="mb-3 text-lg font-bold tracking-tight">Nova modalidade ou unidade gerencial</h2>
       <ActionForm
         action={criarModalidade}
         resetOnSuccess
@@ -95,7 +95,7 @@ function Linha({ m, centros }: { m: Modalidade; centros: CentroCusto[] }) {
 
   return (
     <li className="flex items-center gap-3 px-4 py-3">
-      <span className="w-8 shrink-0 text-right text-xs tabular-nums text-slate-400">
+      <span className="letreiro w-10 shrink-0 text-xl tabular-nums text-marca-700">
         {m.numero != null ? String(m.numero).padStart(2, "0") : "—"}
       </span>
       <div className="min-w-0 flex-1">
@@ -112,7 +112,7 @@ function Linha({ m, centros }: { m: Modalidade; centros: CentroCusto[] }) {
       <button
         aria-label={`Editar ${m.nome}`}
         onClick={() => setEditando(true)}
-        className="rounded-md p-2 text-slate-500 hover:bg-slate-100"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
       >
         <Pencil size={16} />
       </button>
@@ -134,7 +134,7 @@ export function ListaModalidades({
   return (
     <Card>
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-        <h2 className="text-sm font-semibold">
+        <h2 className="text-lg font-bold tracking-tight">
           {visiveis.length} {visiveis.length === 1 ? "modalidade" : "modalidades"}
         </h2>
         {inativas > 0 && (

@@ -27,7 +27,7 @@ function Campo({
 }) {
   return (
     <label className={cx("block", className)}>
-      <span className="mb-1 block text-xs font-medium text-slate-600">{rotulo}</span>
+      <span className="mb-1 block text-[13px] font-medium text-slate-600">{rotulo}</span>
       {children}
     </label>
   );
@@ -145,7 +145,7 @@ export function FormularioDespesa({
       )}
 
       <Card className="p-4">
-        <h2 className="mb-3 text-sm font-semibold">Nota fiscal ou recibo</h2>
+        <h2 className="mb-3 text-lg font-bold tracking-tight">Nota fiscal ou recibo</h2>
         {notaAtual && !arquivo ? (
           <div className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2">
             <FileText size={18} className="shrink-0 text-slate-400" aria-hidden />
@@ -204,7 +204,7 @@ export function FormularioDespesa({
       </Card>
 
       <Card className="p-4">
-        <h2 className="mb-3 text-sm font-semibold">Dados da despesa</h2>
+        <h2 className="mb-3 text-lg font-bold tracking-tight">Dados da despesa</h2>
         <div className="grid gap-3 sm:grid-cols-4">
           <Campo rotulo="Data" className="sm:col-span-1">
             <Input type="date" name="data" required defaultValue={despesa?.data ?? (dataPadrao && /^\d{4}-\d{2}-\d{2}$/.test(dataPadrao) ? dataPadrao : hoje())} />
@@ -322,7 +322,7 @@ export function FormularioDespesa({
         <button
           type="submit"
           disabled={ocupado}
-          className="inline-flex items-center justify-center rounded-lg bg-marca-800 px-3 py-2 text-sm font-medium text-white hover:bg-marca-900 disabled:opacity-60"
+          className="inline-flex items-center justify-center min-h-11 rounded-lg bg-marca-800 px-4 py-2 text-sm font-semibold text-white hover:bg-marca-900 disabled:opacity-60"
         >
           {enviando ? "Salvando…" : pending ? "Aguarde…" : "Salvar despesa"}
         </button>

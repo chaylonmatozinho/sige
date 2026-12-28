@@ -32,7 +32,7 @@ export function MudarSituacao({ id, situacao }: { id: string; situacao: string }
               }
             });
           }}
-          className="rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-7 text-sm font-medium disabled:opacity-60"
+          className="min-h-11 rounded-lg border border-transparent bg-white py-2 pr-3 pl-8 text-sm font-semibold disabled:opacity-60"
         >
           {SITUACOES.map((s) => (
             <option key={s.id} value={s.id}>
@@ -41,7 +41,7 @@ export function MudarSituacao({ id, situacao }: { id: string; situacao: string }
           ))}
         </select>
       </label>
-      {erro && <p className="mt-1 text-xs text-red-700">{erro}</p>}
+      {erro && <p className="mt-1 rounded bg-white px-2 py-1 text-xs text-red-700">{erro}</p>}
     </div>
   );
 }

@@ -19,7 +19,11 @@ export default async function EditarProjetoPage({ params }: PageProps<"/projetos
   if (!projeto) notFound();
   return (
     <>
-      <PageHeader titulo={`Editar projeto ${numeroProjeto(projeto.numero, projeto.ano)}`} />
+      <PageHeader
+        titulo={`Editar projeto ${numeroProjeto(projeto.numero, projeto.ano)}`}
+        descricao={projeto.competicao}
+        voltar={{ href: `/projetos/${projeto.id}`, rotulo: "Voltar ao projeto" }}
+      />
       <FormularioProjeto
         action={editarProjeto}
         modalidades={modalidades}

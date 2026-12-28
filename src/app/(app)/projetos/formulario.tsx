@@ -21,7 +21,7 @@ const novaLinha = (): Linha => ({ chave: ++seq, categoria_id: "", despesa: "", r
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <Card className="p-4">
-      <h2 className="mb-3 text-sm font-semibold">{titulo}</h2>
+      <h2 className="mb-3 text-lg font-bold tracking-tight">{titulo}</h2>
       {children}
     </Card>
   );
@@ -38,7 +38,7 @@ function Campo({
 }) {
   return (
     <label className={cx("block", className)}>
-      <span className="mb-1 block text-xs font-medium text-slate-600">{rotulo}</span>
+      <span className="mb-1 block text-[13px] font-medium text-slate-600">{rotulo}</span>
       {children}
     </label>
   );

@@ -18,7 +18,7 @@ function valorParaCampo(v: number) {
 export function NovoCentro({ ano }: { ano: number }) {
   return (
     <Card className="mt-6 p-4">
-      <h2 className="mb-3 text-sm font-semibold">Novo centro de custo oficial</h2>
+      <h2 className="mb-3 text-lg font-bold tracking-tight">Novo centro de custo oficial</h2>
       <ActionForm
         action={criarCentro}
         resetOnSuccess
@@ -112,9 +112,9 @@ function Linha({ c, ano }: { c: CentroComPeo; ano: number }) {
   }
 
   return (
-    <li className="flex items-start gap-3 px-4 py-3">
+    <li id={`centro-${c.id}`} className="flex scroll-mt-4 items-start gap-3 p-4 target:bg-marca-50 sm:p-5">
       <div className="min-w-0 flex-1">
-        <p className={c.ativo ? "font-medium" : "font-medium text-slate-400"}>
+        <p className={c.ativo ? "text-lg font-semibold" : "text-lg font-semibold text-slate-400"}>
           {c.nome}
           {c.codigo && <span className="ml-2 text-xs text-slate-400">{c.codigo}</span>}
         </p>
@@ -123,7 +123,7 @@ function Linha({ c, ano }: { c: CentroComPeo; ano: number }) {
             ? c.modalidades.map((m) => m.nome).join(" · ")
             : "Nenhuma modalidade vinculada"}
         </p>
-        <div className="mt-2">
+        <div className="mt-3">
           <UsoPeo
             peo={c.valor_peo}
             realizado={c.realizado}
@@ -135,7 +135,7 @@ function Linha({ c, ano }: { c: CentroComPeo; ano: number }) {
       <button
         aria-label={`Editar ${c.nome}`}
         onClick={() => setEditando(true)}
-        className="rounded-md p-2 text-slate-500 hover:bg-slate-100"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
       >
         <Pencil size={16} />
       </button>
@@ -157,8 +157,8 @@ export function ListaCentros({
   const realizado = centros.reduce((s, c) => s + c.realizado, semCentro);
   return (
     <Card>
-      <div className="rounded-t-xl border-b border-slate-200 bg-slate-50 px-4 py-3">
-        <h2 className="mb-2 text-sm font-semibold">Total de {ano}</h2>
+      <div className="border-b border-slate-200 p-4 sm:p-5">
+        <h2 className="mb-2 text-lg font-bold tracking-tight">Total de {ano}</h2>
         <UsoPeo peo={total} realizado={realizado} href={linkGastos({ tipo: "ano", ano })} />
         <p className="mt-2 text-xs text-slate-500">
           Realizado = despesas lançadas nos projetos com nota de {ano}. As diárias dos técnicos e as

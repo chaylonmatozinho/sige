@@ -186,7 +186,7 @@ export function Adiantamentos({
 
   return (
     <Card>
-      <h2 className="flex items-center gap-2 border-b border-slate-200 px-4 py-3 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 border-b border-slate-200 px-4 py-3 text-lg font-bold tracking-tight">
         <HandCoins size={16} aria-hidden /> Adiantamentos
       </h2>
       {adiantamentos.length > 0 ? (

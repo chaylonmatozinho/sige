@@ -1,15 +1,111 @@
 @import "tailwindcss";
 
+/*
+ * Visual "ginásio": o verde do piso, o branco das linhas da quadra e o amarelo
+ * da bola. Os nomes das cores do Tailwind (slate, amber) são redefinidos aqui
+ * para que toda tela, nova ou antiga, siga a mesma paleta.
+ */
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --color-marca-50: #f0fdf4;
-  --color-marca-100: #dcfce7;
-  --color-marca-600: #16a34a;
-  --color-marca-700: #15803d;
-  --color-marca-800: #166534;
-  --color-marca-900: #14532d;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+
+  --color-marca-50: #eaf6ef;
+  --color-marca-100: #cfeadb;
+  --color-marca-200: #a3d6bb;
+  --color-marca-600: #178a5b;
+  --color-marca-700: #0f7049;
+  --color-marca-800: #0b5c3d;
+  --color-marca-900: #08432d;
+  --color-marca-950: #052a1c;
+
+  --color-bola: #ffd21f;
+  --color-bola-forte: #f5c400;
+
+  --color-slate-50: #f4f6f4;
+  --color-slate-100: #e9edea;
+  --color-slate-200: #dbe1dd;
+  --color-slate-300: #bcc6c0;
+  --color-slate-400: #68756e;
+  --color-slate-500: #56635c;
+  --color-slate-600: #435049;
+  --color-slate-700: #2c3832;
+  --color-slate-800: #1c2821;
+  --color-slate-900: #0e1a14;
+
+  --color-amber-50: #fff1e4;
+  --color-amber-200: #ffd0a6;
+  --color-amber-300: #ffb877;
+  --color-amber-500: #f47b20;
+  --color-amber-700: #a84a05;
+  --color-amber-800: #8a3c04;
+  --color-amber-900: #6e3004;
+}
+
+:root {
+  --topo: 1.5rem;
 }
 
 body {
   font-family: var(--font-sans);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-bola-forte);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Archivo larga: títulos, valores em destaque e o número do projeto. */
+@utility letreiro {
+  font-stretch: 125%;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
+}
+
+/* Faixa de piso que vai de ponta a ponta da tela, com o conteúdo alinhado ao da página. */
+@utility faixa {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-inline: calc(50% - 50vw);
+  margin-top: calc(-1 * var(--topo));
+  padding-inline: calc(50vw - 50%);
+  background: var(--color-marca-800);
+  color: white;
+}
+
+@utility cresce {
+  transform-origin: left;
+  animation: cresce 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@utility entra {
+  animation: entra 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes cresce {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

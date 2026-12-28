@@ -30,12 +30,12 @@ function Botao({ gerar }: { gerar: () => Promise<void> }) {
           }
           setGerando(false);
         }}
-        className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+        className="inline-flex items-center min-h-12 gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-marca-50 disabled:opacity-60"
       >
         <FileSpreadsheet size={16} aria-hidden /> {gerando ? "Gerando…" : "Exportar Excel"}
       </button>
       {erro && (
-        <p role="alert" className="mt-1 text-sm text-red-700">
+        <p role="alert" className="mt-2 rounded bg-white px-2 py-1 text-sm text-red-700">
           Não foi possível gerar a planilha. Confira a internet e tente de novo.
         </p>
       )}

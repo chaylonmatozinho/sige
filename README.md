@@ -50,6 +50,16 @@ Pendência de dados: **Basquete Master Masculino/Feminino** ficam sem centro de
 custo até o André confirmar a classificação do Financeiro (aparece um aviso na
 tela inicial).
 
+## Visual
+
+Inspirado no piso de ginásio: verde do piso, linhas das quadras e amarelo da
+bola, com o número do projeto como número de camisa. Fonte Archivo. As cores e
+os utilitários (`letreiro`, `faixa`) ficam em `src/app/globals.css`; a faixa do
+título vem de `PageHeader` (`src/components/ui.tsx`). A navegação fica no topo
+no computador e embaixo no celular (`src/components/sidebar.tsx`: item com
+`curto` aparece na barra do celular, sem `curto` vai para "Mais"). O mapa do PEO
+no Início usa `src/lib/mapa.ts`.
+
 ## Rodar no computador
 
 Pré-requisitos: Node 20+ e Docker (para o Supabase local).
