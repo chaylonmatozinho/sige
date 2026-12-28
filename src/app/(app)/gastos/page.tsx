@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, X } from "lucide-react";
 import { FundoQuadra } from "@/components/quadra";
+import { SeletorAno } from "@/components/seletor-ano";
 import { Card, Input, Label, Vazio, cx } from "@/components/ui";
 import {
   anosComGastos,
@@ -104,22 +105,11 @@ export default async function GastosPage({ searchParams }: PageProps<"/gastos">)
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-3">
             {gastos.length > 0 && <ExportarGastos periodo={periodo} filtro={filtro} />}
-            <nav aria-label="Ano" className="inline-flex flex-wrap gap-1 rounded-lg bg-marca-900 p-1">
-              {anosDoSeletor.map((a) => (
-                <Link
-                  key={a}
-                  href={linkGastos({ tipo: "ano", ano: a }, filtro)}
-                  className={cx(
-                    "flex min-h-10 items-center rounded-md px-4 text-sm font-semibold",
-                    porAno && a === periodo.ano
-                      ? "bg-white text-slate-900"
-                      : "text-marca-50 hover:text-white",
-                  )}
-                >
-                  {a}
-                </Link>
-              ))}
-            </nav>
+            <SeletorAno
+              anos={anosDoSeletor}
+              atual={porAno ? periodo.ano : null}
+              href={(a) => linkGastos({ tipo: "ano", ano: a }, filtro)}
+            />
           </div>
         </div>
         {porAno && (

@@ -2,11 +2,18 @@ import Link from "next/link";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import { MapaPeo } from "@/components/mapa-peo";
 import { FundoQuadra } from "@/components/quadra";
+import { SeletorAno } from "@/components/seletor-ano";
 import { UsoPeo } from "@/components/uso-peo";
 import { Card, Vazio, cx } from "@/components/ui";
-import { anosComPeo, centrosComPeo, listarModalidades, listarProjetos } from "@/lib/dados";
+import {
+  anosComGastos,
+  anosComPeo,
+  centrosComPeo,
+  listarModalidades,
+  listarProjetos,
+} from "@/lib/dados";
 import { formatBRL, formatDate, formatPercent } from "@/lib/format";
-import { escolherAno } from "@/lib/ano";
+import { escolherAno, opcoesDeAno } from "@/lib/ano";
 import { linkGastos } from "@/lib/gastos";
 import { saldoPeo } from "@/lib/orcamento";
 import { numeroProjeto, SITUACOES } from "@/lib/projetos";
@@ -14,9 +21,13 @@ import { numeroProjeto, SITUACOES } from "@/lib/projetos";
 // O que pede atenção primeiro: viagem acontecendo, conta a prestar, viagem a caminho.
 const EM_CURSO = ["em_andamento", "prestacao_contas", "aprovado"];
 
-export default async function InicioPage() {
-  const anos = await anosComPeo();
-  const ano = escolherAno(undefined, anos);
+export default async function InicioPage({ searchParams }: PageProps<"/">) {
+  const [{ ano: anoUrl }, anos, anosGastos] = await Promise.all([
+    searchParams,
+    anosComPeo(),
+    anosComGastos(),
+  ]);
+  const ano = escolherAno(anoUrl, anos);
   const [{ centros, semCentro: gastoSemCentro }, modalidades, projetos] = await Promise.all([
     centrosComPeo(ano),
     listarModalidades(),
@@ -26,6 +37,7 @@ export default async function InicioPage() {
     centros.reduce((t, c) => t + c.valor_peo, 0),
     centros.reduce((t, c) => t + c.realizado, gastoSemCentro),
   );
+  const temPeo = s.peo > 0;
   const semCentro = modalidades.filter((m) => m.ativo && !m.centro_custo_id);
   // Os que mais usaram o PEO primeiro; sem PEO e com gasto vai para o topo.
   const uso = (c: (typeof centros)[number]) =>
@@ -47,32 +59,56 @@ export default async function InicioPage() {
     <>
       <section className="faixa mb-8">
         <FundoQuadra />
-        <div className="grid gap-x-12 gap-y-6 pt-7 pb-6 lg:grid-cols-[1fr_auto] lg:items-end lg:pt-12 lg:pb-8">
+        <div className="pt-5 lg:pt-8">
+          <SeletorAno
+            anos={opcoesDeAno(anosGastos, ano)}
+            atual={ano}
+            href={(a) => `/?ano=${a}`}
+          />
+        </div>
+        <div className="grid gap-x-12 gap-y-6 pt-5 pb-6 lg:grid-cols-[1fr_auto] lg:items-end lg:pt-7 lg:pb-8">
           <div>
-            <h1 className="text-base font-medium text-marca-50">Saldo do esporte em {ano}</h1>
+            <h1 className="text-base font-medium text-marca-50">
+              {temPeo ? "Saldo" : "Gasto"} do esporte em {ano}
+            </h1>
             <p
               className={cx(
                 "letreiro mt-2 text-[clamp(1.9rem,9.4vw,5rem)] whitespace-nowrap tabular-nums lg:text-[clamp(3.5rem,5.6vw,5.25rem)]",
-                s.saldo < 0 && "text-bola",
+                temPeo && s.saldo < 0 && "text-bola",
               )}
             >
-              {formatBRL(s.saldo)}
+              {formatBRL(temPeo ? s.saldo : s.realizado)}
             </p>
           </div>
-          <dl className="grid grid-cols-[auto_auto_auto] justify-between gap-x-5 lg:gap-x-10">
-            <Placar rotulo="PEO aprovado">{formatBRL(s.peo)}</Placar>
-            <Placar rotulo="Realizado">
-              <Link
-                href={linkGastos({ tipo: "ano", ano })}
-                className="underline decoration-white/50 underline-offset-4 hover:decoration-bola"
-              >
-                {formatBRL(s.realizado)}
-              </Link>
-            </Placar>
-            <Placar rotulo="Usado">{s.usado === null ? "sem PEO" : formatPercent(s.usado)}</Placar>
-          </dl>
+          {temPeo && (
+            <dl className="grid grid-cols-[auto_auto_auto] justify-between gap-x-5 lg:gap-x-10">
+              <Placar rotulo="PEO aprovado">{formatBRL(s.peo)}</Placar>
+              <Placar rotulo="Realizado">
+                <Link
+                  href={linkGastos({ tipo: "ano", ano })}
+                  className="underline decoration-white/50 underline-offset-4 hover:decoration-bola"
+                >
+                  {formatBRL(s.realizado)}
+                </Link>
+              </Placar>
+              <Placar rotulo="Usado">{s.usado === null ? "sem PEO" : formatPercent(s.usado)}</Placar>
+            </dl>
+          )}
         </div>
-        {s.peo > 0 && (
+        {!temPeo && (
+          <div className="flex flex-col items-start gap-4 border-t border-white/25 py-6 sm:flex-row sm:items-center sm:justify-between lg:py-8">
+            <p className="max-w-xl">
+              O PEO de {ano} ainda não foi cadastrado. Sem ele não há saldo para mostrar.
+            </p>
+            <Link
+              href={`/centros-custo?ano=${ano}`}
+              className="inline-flex min-h-12 items-center rounded-lg bg-bola px-5 font-bold text-slate-900 transition-colors hover:bg-bola-forte"
+            >
+              Cadastrar PEO de {ano}
+            </Link>
+          </div>
+        )}
+        {temPeo && (
           <div className="pb-7 lg:pb-10">
             <MapaPeo centros={centros} ano={ano} />
             <p className="mt-3 text-sm text-marca-50">
