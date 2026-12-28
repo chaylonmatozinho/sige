@@ -16,7 +16,7 @@ hospedar na Vercel.
 | H05 | Centros de custo oficiais com PEO por exercício. PEO 2026 carregado (R$ 601.375,00). Novo exercício pode copiar o PEO do anterior. |
 | H06 | Categorias de despesa (24 iniciais) com subcategorias. Desativar em vez de apagar. |
 
-## Sprint 2 (esta entrega)
+## Sprint 2 (entregue)
 
 | História | O que faz |
 | --- | --- |
@@ -24,6 +24,21 @@ hospedar na Vercel.
 | H08 | Orçamento previsto por categoria (despesa e receita), diárias dos técnicos e os totais do formulário: custo CMP previsto = despesas − receitas; custo do clube = custo CMP + diárias. |
 | H09 | Kanban por situação (em elaboração, aprovado, em andamento, prestação de contas, finalizado, cancelado), com arrastar e soltar no computador e "Mover para" no celular. Filtro por ano e modalidade. |
 | H10 | Anexos do projeto (formulário assinado, orçamentos, documentos da federação…) no Supabase Storage, bucket privado `projetos`, até 20 MB por arquivo. O envio vai direto do navegador ao Storage. |
+
+## Sprint 4 (esta entrega)
+
+| História | O que faz |
+| --- | --- |
+| H15 | "Preencher com IA" lê a foto ou o PDF da nota e preenche data, valor, fornecedor, CNPJ/CPF, número, categoria sugerida e um resumo dos itens. |
+| H16 | Nada é gravado sem conferência. Campos não lidos ou duvidosos ficam em amarelo, e CNPJ com dígito errado, data futura ou categoria inexistente não são aceitos. |
+| H17 | "Várias notas": até 20 arquivos por vez, conferidos e salvos um a um. |
+| H18 | Aviso de nota possivelmente duplicada ao salvar, em qualquer projeto (mesmo CNPJ e número, ou mesmo valor, data e fornecedor). |
+
+Não há migration nesta sprint. A leitura só aparece se `ANTHROPIC_API_KEY`
+estiver configurada no servidor (veja `.env.example`); o modelo muda em
+`SIGE_MODELO_IA`. A nota é enviada à Anthropic, então **só configure a chave em
+produção com a autorização do clube**. Cada leitura registra no log do servidor
+os tokens usados, sem dados da nota.
 
 Pendência de dados: **Basquete Master Masculino/Feminino** ficam sem centro de
 custo até o André confirmar a classificação do Financeiro (aparece um aviso na

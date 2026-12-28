@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, FileText, Pencil, Plus, Receipt } from "lucide-react";
+import { ArrowLeft, FileText, Files, Pencil, Plus, Receipt } from "lucide-react";
 import { Card, PageHeader } from "@/components/ui";
 import { buscarProjeto, listarCategorias } from "@/lib/dados";
 import { formatBRL, formatDate, formatPercent } from "@/lib/format";
 import { previstoRealizado } from "@/lib/despesas";
+import { iaAtiva } from "@/lib/ia";
 import { numeroProjeto, totaisOrcamento } from "@/lib/projetos";
 import { Adiantamentos } from "./adiantamentos";
 import { Anexos } from "./anexos";
@@ -79,8 +80,8 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
         </div>
       </PageHeader>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-4">
           <Card className="p-4">
             <dl className="grid gap-4 sm:grid-cols-2">
               <Dado rotulo="Período">{periodo}</Dado>
@@ -168,12 +169,22 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <Receipt size={16} aria-hidden /> Despesas ({projeto.despesas.length})
               </h2>
-              <Link
-                href={`/projetos/${projeto.id}/despesas/nova`}
-                className="inline-flex items-center gap-1 rounded-lg bg-marca-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-marca-900"
-              >
-                <Plus size={14} /> Lançar despesa
-              </Link>
+              <div className="flex flex-wrap justify-end gap-2">
+                {iaAtiva() && (
+                  <Link
+                    href={`/projetos/${projeto.id}/despesas/varias`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <Files size={14} /> Várias notas
+                  </Link>
+                )}
+                <Link
+                  href={`/projetos/${projeto.id}/despesas/nova`}
+                  className="inline-flex items-center gap-1 rounded-lg bg-marca-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-marca-900"
+                >
+                  <Plus size={14} /> Lançar despesa
+                </Link>
+              </div>
             </div>
             {projeto.despesas.length ? (
               <ul className="divide-y divide-slate-100">
