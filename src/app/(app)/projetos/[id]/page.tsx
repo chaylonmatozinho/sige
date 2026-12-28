@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, FileText, Pencil, Plus, Receipt } from "lucide-react";
 import { Card, PageHeader } from "@/components/ui";
 import { buscarProjeto, listarCategorias } from "@/lib/dados";
-import { formatBRL, formatDate } from "@/lib/format";
+import { formatBRL, formatDate, formatPercent } from "@/lib/format";
+import { previstoRealizado } from "@/lib/despesas";
 import { numeroProjeto, totaisOrcamento } from "@/lib/projetos";
+import { Adiantamentos } from "./adiantamentos";
 import { Anexos } from "./anexos";
 import { MudarSituacao } from "./situacao";
 
@@ -41,6 +43,8 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
     (a, b) => (ordem.get(a.categoria_id) ?? 0) - (ordem.get(b.categoria_id) ?? 0),
   );
   const t = totaisOrcamento(itens, projeto.diarias_valor);
+  const comp = previstoRealizado(itens, projeto.despesas);
+  const nomeAdiant = new Map(projeto.adiantamentos.map((a) => [a.id, a.responsavel]));
   const numero = numeroProjeto(projeto.numero, projeto.ano);
   const periodo = [formatDate(projeto.data_inicio), formatDate(projeto.data_fim)]
     .filter(Boolean)
@@ -97,40 +101,124 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
 
           <Card>
             <h2 className="border-b border-slate-200 px-4 py-3 text-sm font-semibold">
-              Orçamento previsto
+              Previsto x realizado
             </h2>
-            {itens.length ? (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-slate-500">
-                    <th className="px-4 py-2 font-medium">Item</th>
-                    <th className="px-4 py-2 text-right font-medium">Despesa</th>
-                    <th className="px-4 py-2 text-right font-medium">Receita</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {itens.map((o) => (
-                    <tr key={o.id}>
-                      <td className="px-4 py-2">{nomeCat.get(o.categoria_id) ?? "—"}</td>
-                      <td className="px-4 py-2 text-right tabular-nums">
-                        {formatBRL(o.despesa_prevista)}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums">
-                        {o.receita_prevista ? formatBRL(o.receita_prevista) : "—"}
+            {comp.linhas.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-slate-500">
+                      <th className="px-4 py-2 font-medium">Item</th>
+                      <th className="px-4 py-2 text-right font-medium">Previsto</th>
+                      <th className="px-4 py-2 text-right font-medium">Realizado</th>
+                      <th className="px-4 py-2 text-right font-medium">Diferença</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {comp.linhas.map((l) => (
+                      <tr key={l.categoria_id}>
+                        <td className="px-4 py-2">{nomeCat.get(l.categoria_id) ?? "—"}</td>
+                        <td className="px-4 py-2 text-right tabular-nums">
+                          {l.previsto ? formatBRL(l.previsto) : "—"}
+                        </td>
+                        <td className="px-4 py-2 text-right tabular-nums">
+                          {l.realizado ? formatBRL(l.realizado) : "—"}
+                        </td>
+                        <td
+                          className={`px-4 py-2 text-right tabular-nums ${l.diferenca < 0 ? "text-red-700" : "text-slate-600"}`}
+                        >
+                          {formatBRL(l.diferenca)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="border-t border-slate-200 font-medium">
+                    <tr>
+                      <td className="px-4 py-2">Total de despesas</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{formatBRL(comp.previsto)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{formatBRL(comp.realizado)}</td>
+                      <td
+                        className={`px-4 py-2 text-right tabular-nums ${comp.diferenca < 0 ? "text-red-700" : ""}`}
+                      >
+                        {formatBRL(comp.diferenca)}
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot className="border-t border-slate-200 font-medium">
-                  <tr>
-                    <td className="px-4 py-2">Total geral</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{formatBRL(t.despesas)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{formatBRL(t.receitas)}</td>
-                  </tr>
-                </tfoot>
-              </table>
+                    {t.receitas > 0 && (
+                      <tr className="text-slate-600">
+                        <td className="px-4 py-1 font-normal">Receitas previstas</td>
+                        <td className="px-4 py-1 text-right font-normal tabular-nums">
+                          {formatBRL(t.receitas)}
+                        </td>
+                        <td colSpan={2} />
+                      </tr>
+                    )}
+                  </tfoot>
+                </table>
+              </div>
             ) : (
               <p className="p-4 text-sm text-slate-500">Nenhum item no orçamento.</p>
+            )}
+            <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-400">
+              Diferença negativa (em vermelho) = gastou mais do que o previsto.
+            </p>
+          </Card>
+
+          <Card id="despesas" className="scroll-mt-4">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <Receipt size={16} aria-hidden /> Despesas ({projeto.despesas.length})
+              </h2>
+              <Link
+                href={`/projetos/${projeto.id}/despesas/nova`}
+                className="inline-flex items-center gap-1 rounded-lg bg-marca-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-marca-900"
+              >
+                <Plus size={14} /> Lançar despesa
+              </Link>
+            </div>
+            {projeto.despesas.length ? (
+              <ul className="divide-y divide-slate-100">
+                {projeto.despesas.map((d) => (
+                  <li key={d.id} className="flex items-center gap-3 px-4 py-2">
+                    <Link
+                      href={`/projetos/${projeto.id}/despesas/${d.id}`}
+                      className="min-w-0 flex-1"
+                      title="Editar"
+                    >
+                      <p className="truncate text-sm font-medium text-marca-800 hover:underline">
+                        {d.fornecedor}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {formatDate(d.data)} · {nomeCat.get(d.categoria_id) ?? "—"} ·{" "}
+                        {d.adiantamento_id
+                          ? `adiant. ${nomeAdiant.get(d.adiantamento_id) ?? ""}`
+                          : "pago pelo clube"}
+                        {d.descricao ? ` · ${d.descricao}` : ""}
+                      </p>
+                    </Link>
+                    {d.nota_url ? (
+                      <a
+                        href={d.nota_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label="Abrir nota"
+                        title="Abrir nota"
+                        className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-marca-800"
+                      >
+                        <FileText size={16} />
+                      </a>
+                    ) : (
+                      <span className="text-xs text-amber-700" title="Nota não anexada">
+                        sem nota
+                      </span>
+                    )}
+                    <span className="w-24 text-right text-sm tabular-nums">{formatBRL(d.valor)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="p-4 text-sm text-slate-500">
+                Nenhuma despesa lançada. Use “Lançar despesa” para cada nota da viagem.
+              </p>
             )}
           </Card>
         </div>
@@ -155,8 +243,23 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
               <dd className="mt-1 border-t border-slate-200 pt-1 text-right font-semibold tabular-nums">
                 {formatBRL(t.custoClube)}
               </dd>
+              <dt className="mt-3 text-slate-600">Despesas lançadas</dt>
+              <dd className="mt-3 text-right tabular-nums">
+                {formatBRL(comp.realizado)}
+                {comp.previsto > 0 && (
+                  <span className="block text-xs text-slate-400">
+                    {formatPercent(comp.realizado / comp.previsto)} do previsto
+                  </span>
+                )}
+              </dd>
             </dl>
           </Card>
+          <Adiantamentos
+            projetoId={projeto.id}
+            adiantamentos={projeto.adiantamentos}
+            despesas={projeto.despesas}
+            responsavelPadrao={projeto.responsavel}
+          />
           <Anexos projetoId={projeto.id} anexos={projeto.anexos} />
         </div>
       </div>

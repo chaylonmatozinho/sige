@@ -132,6 +132,36 @@ export type Projeto = Omit<ProjetoResumo, "custo_clube" | "anexos"> & {
     receita_prevista: number;
   }[];
   anexos: Anexo[];
+  despesas: Despesa[];
+  adiantamentos: Adiantamento[];
+};
+
+export type Despesa = {
+  id: string;
+  categoria_id: string;
+  adiantamento_id: string | null;
+  data: string;
+  fornecedor: string;
+  cnpj: string | null;
+  numero_nota: string | null;
+  descricao: string | null;
+  valor: number;
+  nota_caminho: string | null;
+  nota_nome: string | null;
+  nota_mime: string | null;
+  nota_tamanho: number | null;
+  /** Link temporário (1 hora) para abrir a nota. */
+  nota_url: string | null;
+};
+
+export type Adiantamento = {
+  id: string;
+  responsavel: string;
+  data: string | null;
+  valor: number;
+  valor_devolvido: number | null;
+  data_devolucao: string | null;
+  observacoes: string | null;
 };
 
 export type Anexo = {
@@ -199,25 +229,44 @@ export async function buscarProjeto(id: string): Promise<Projeto | null> {
     .select(
       `*, modalidade:modalidades(id, nome),
        orcamento:projeto_orcamento(id, categoria_id, despesa_prevista, receita_prevista),
-       anexos:projeto_anexos(id, nome, caminho, tipo, mime, tamanho, criado_em)`,
+       anexos:projeto_anexos(id, nome, caminho, tipo, mime, tamanho, criado_em),
+       despesas:projeto_despesas(id, categoria_id, adiantamento_id, data, fornecedor, cnpj,
+         numero_nota, descricao, valor, nota_caminho, nota_nome, nota_mime, nota_tamanho),
+       adiantamentos:projeto_adiantamentos(id, responsavel, data, valor, valor_devolvido,
+         data_devolucao, observacoes)`,
     )
     .eq("id", id)
     .order("criado_em", { referencedTable: "projeto_anexos", ascending: false })
+    .order("data", { referencedTable: "projeto_despesas" })
+    .order("criado_em", { referencedTable: "projeto_despesas" })
+    .order("criado_em", { referencedTable: "projeto_adiantamentos" })
     .maybeSingle();
   if (error?.code === "22P02") return null; // id que não é uuid
   falhou("projeto", error);
   if (!data) return null;
   const anexos = (data.anexos ?? []) as Omit<Anexo, "url">[];
-  const links = anexos.length
-    ? await supabase.storage.from("projetos").createSignedUrls(
-        anexos.map((a) => a.caminho),
-        3600,
-      )
+  const despesas = (data.despesas ?? []) as Omit<Despesa, "nota_url">[];
+  const caminhos = [
+    ...anexos.map((a) => a.caminho),
+    ...despesas.flatMap((d) => (d.nota_caminho ? [d.nota_caminho] : [])),
+  ];
+  const links = caminhos.length
+    ? await supabase.storage.from("projetos").createSignedUrls(caminhos, 3600)
     : { data: [] };
   const urlPor = new Map((links.data ?? []).map((l) => [l.path, l.signedUrl]));
   return {
     ...data,
     anexos: anexos.map((a) => ({ ...a, url: urlPor.get(a.caminho) ?? null })),
+    despesas: despesas.map((d) => ({
+      ...d,
+      valor: Number(d.valor),
+      nota_url: d.nota_caminho ? (urlPor.get(d.nota_caminho) ?? null) : null,
+    })),
+    adiantamentos: ((data.adiantamentos ?? []) as Adiantamento[]).map((a) => ({
+      ...a,
+      valor: Number(a.valor),
+      valor_devolvido: a.valor_devolvido == null ? null : Number(a.valor_devolvido),
+    })),
     diarias_valor: Number(data.diarias_valor),
     modalidade: umOuNada(data.modalidade),
     orcamento: (data.orcamento ?? []).map(
