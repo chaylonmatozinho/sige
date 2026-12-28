@@ -8,6 +8,7 @@ import { Badge, Card, Input, Label, Vazio } from "@/components/ui";
 import type { CentroComPeo } from "@/lib/dados";
 import { UsoPeo } from "@/components/uso-peo";
 import { formatBRL } from "@/lib/format";
+import { linkGastos, SEM_CENTRO } from "@/lib/gastos";
 import { copiarExercicio, criarCentro, editarCentro } from "./actions";
 
 function valorParaCampo(v: number) {
@@ -123,7 +124,11 @@ function Linha({ c, ano }: { c: CentroComPeo; ano: number }) {
             : "Nenhuma modalidade vinculada"}
         </p>
         <div className="mt-2">
-          <UsoPeo peo={c.valor_peo} realizado={c.realizado} />
+          <UsoPeo
+            peo={c.valor_peo}
+            realizado={c.realizado}
+            href={linkGastos({ tipo: "ano", ano }, { centro: c.id })}
+          />
         </div>
       </div>
       {!c.ativo && <Badge ativo={false} />}
@@ -154,7 +159,7 @@ export function ListaCentros({
     <Card>
       <div className="rounded-t-xl border-b border-slate-200 bg-slate-50 px-4 py-3">
         <h2 className="mb-2 text-sm font-semibold">Total de {ano}</h2>
-        <UsoPeo peo={total} realizado={realizado} />
+        <UsoPeo peo={total} realizado={realizado} href={linkGastos({ tipo: "ano", ano })} />
         <p className="mt-2 text-xs text-slate-500">
           Realizado = despesas lançadas nos projetos com nota de {ano}. As diárias dos técnicos e as
           receitas ainda não entram.
@@ -162,7 +167,13 @@ export function ListaCentros({
       </div>
       {semCentro > 0 && (
         <p className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <strong className="tabular-nums">{formatBRL(semCentro)}</strong> foram gastos em modalidades
+          <Link
+            href={linkGastos({ tipo: "ano", ano }, { centro: SEM_CENTRO })}
+            className="font-bold tabular-nums underline"
+          >
+            {formatBRL(semCentro)}
+          </Link>{" "}
+          foram gastos em modalidades
           sem centro de custo. Entram no total, mas em nenhum centro abaixo.{" "}
           <Link href="/modalidades" className="font-medium underline">
             Definir centro

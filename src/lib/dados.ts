@@ -1,5 +1,7 @@
 import "server-only";
+import type { Gasto } from "./gastos";
 import { gastoPorCentro } from "./orcamento";
+import { numeroProjeto } from "./projetos";
 import { createClient } from "./supabase/server";
 
 export type CentroCusto = {
@@ -105,6 +107,55 @@ export async function centrosComPeo(
       .map((m) => ({ id: m.id, nome: m.nome })),
   }));
   return { centros: lista, semCentro: gasto.semCentro };
+}
+
+// ---------- Gastos (Sprint 6) ----------
+
+/** Anos com PEO ou com despesa lançada, do mais recente ao mais antigo. */
+export async function anosComGastos(): Promise<number[]> {
+  const supabase = await createClient();
+  const [peo, gastos] = await Promise.all([
+    anosComPeo(),
+    supabase.from("gastos_por_modalidade").select("ano"),
+  ]);
+  falhou("anos dos gastos", gastos.error);
+  return [...new Set([...peo, ...(gastos.data ?? []).map((r) => r.ano as number)])].sort(
+    (a, b) => b - a,
+  );
+}
+
+/** O Supabase devolve no máximo 1000 linhas por consulta. */
+const PAGINA = 1000;
+
+/** Despesas com nota entre as duas datas (inclusive), da mais recente à mais antiga. */
+export async function listarGastos(de: string, ate: string): Promise<Gasto[]> {
+  const supabase = await createClient();
+  const gastos: Gasto[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("projeto_despesas")
+      .select(
+        `id, projeto_id, categoria_id, data, fornecedor, cnpj, numero_nota, descricao, valor,
+         projeto:projetos!inner(numero, ano, competicao, modalidade_id)`,
+      )
+      .gte("data", de)
+      .lte("data", ate)
+      .order("data", { ascending: false })
+      .order("id")
+      .range(gastos.length, gastos.length + PAGINA - 1);
+    falhou("gastos", error);
+    for (const { projeto, ...d } of data ?? []) {
+      const p = umOuNada(projeto)!;
+      gastos.push({
+        ...d,
+        valor: Number(d.valor),
+        projeto: numeroProjeto(p.numero, p.ano),
+        competicao: p.competicao,
+        modalidade_id: p.modalidade_id,
+      });
+    }
+    if ((data?.length ?? 0) < PAGINA) return gastos;
+  }
 }
 
 // ---------- Projetos (Sprint 2) ----------
