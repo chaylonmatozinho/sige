@@ -16,7 +16,7 @@ hospedar na Vercel.
 | H05 | Centros de custo oficiais com PEO por exercício. PEO 2026 carregado (R$ 601.375,00). Novo exercício pode copiar o PEO do anterior. |
 | H06 | Categorias de despesa (24 iniciais) com subcategorias. Desativar em vez de apagar. |
 
-## Sprint 2 (esta entrega)
+## Sprint 2 (entregue)
 
 | História | O que faz |
 | --- | --- |
@@ -24,6 +24,17 @@ hospedar na Vercel.
 | H08 | Orçamento previsto por categoria (despesa e receita), diárias dos técnicos e os totais do formulário: custo CMP previsto = despesas − receitas; custo do clube = custo CMP + diárias. |
 | H09 | Kanban por situação (em elaboração, aprovado, em andamento, prestação de contas, finalizado, cancelado), com arrastar e soltar no computador e "Mover para" no celular. Filtro por ano e modalidade. |
 | H10 | Anexos do projeto (formulário assinado, orçamentos, documentos da federação…) no Supabase Storage, bucket privado `projetos`, até 20 MB por arquivo. O envio vai direto do navegador ao Storage. |
+
+## Sprint 5 (esta entrega)
+
+| História | O que faz |
+| --- | --- |
+| H18 | Aviso de nota possivelmente repetida ao salvar uma despesa (CNPJ e número, ou valor, data e fornecedor). |
+| H19 | PDF da prestação de contas: resumo, previsto x realizado, adiantamentos e saldo a devolver, despesas numeradas, assinaturas e cada nota numa folha com espaço para o carimbo. Montado no navegador (`src/lib/prestacao-pdf.ts`), sem o limite de tamanho de resposta do servidor. |
+| H20 | Marcar a prestação como conferida e finalizar o projeto. Mudar uma despesa ou um adiantamento desfaz a conferência (gatilho no banco). |
+| H21 | PEO, realizado, saldo e percentual usado por centro de custo, no Início e em Centros de custo. Conta pelo ano da nota; diárias e receitas ainda não entram. |
+
+A leitura de notas por IA (Sprint 4) ficou para o final do projeto.
 
 Pendência de dados: **Basquete Master Masculino/Feminino** ficam sem centro de
 custo até o André confirmar a classificação do Financeiro (aparece um aviso na

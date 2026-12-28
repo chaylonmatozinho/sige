@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   formatarDocumento,
   lerDocumento,
+  nomesDeCategorias,
+  pareceDuplicada,
   previstoRealizado,
   resumoAdiantamento,
 } from "./despesas";
@@ -72,5 +74,45 @@ describe("previstoRealizado", () => {
     expect(r.previsto).toBe(1600);
     expect(r.realizado).toBe(1250.5);
     expect(r.diferenca).toBe(349.5);
+  });
+});
+
+describe("pareceDuplicada", () => {
+  const nota = {
+    data: "2026-12-20",
+    valor: 150.9,
+    fornecedor: "Posto São João Ltda",
+    cnpj: "11222333000181",
+    numero_nota: "000123",
+  };
+  it("mesmo CNPJ e número, mesmo com zeros à esquerda e valor diferente", () => {
+    expect(pareceDuplicada(nota, { ...nota, numero_nota: "123", valor: 15.9 })).toBe(true);
+  });
+  it("mesmo valor, data e CNPJ quando falta o número em uma", () => {
+    expect(pareceDuplicada(nota, { ...nota, numero_nota: null })).toBe(true);
+  });
+  it("números diferentes não são duplicata", () => {
+    expect(pareceDuplicada(nota, { ...nota, numero_nota: "124" })).toBe(false);
+  });
+  it("sem CNPJ em uma delas, compara o nome", () => {
+    const sem = { ...nota, cnpj: null, numero_nota: null };
+    expect(pareceDuplicada(nota, { ...sem, fornecedor: "POSTO SAO JOAO LTDA." })).toBe(true);
+    expect(pareceDuplicada(nota, { ...sem, fornecedor: "Outro posto" })).toBe(false);
+  });
+  it("outro fornecedor, dia ou valor não é duplicata", () => {
+    const s = { ...nota, numero_nota: null };
+    expect(pareceDuplicada(s, { ...s, cnpj: "11444777000161" })).toBe(false);
+    expect(pareceDuplicada(s, { ...s, data: "2026-12-21" })).toBe(false);
+    expect(pareceDuplicada(s, { ...s, valor: 150.91 })).toBe(false);
+  });
+});
+
+describe("nomesDeCategorias", () => {
+  it("mostra a categoria principal junto da subcategoria", () => {
+    const nomes = nomesDeCategorias([
+      { id: "1", nome: "Outras despesas", parent_id: null },
+      { id: "2", nome: "Extra", parent_id: "1" },
+    ]);
+    expect([...nomes.values()]).toEqual(["Outras despesas", "Extra (Outras despesas)"]);
   });
 });

@@ -5,10 +5,12 @@ import { ArrowLeft, FileText, Pencil, Plus, Receipt } from "lucide-react";
 import { Card, PageHeader } from "@/components/ui";
 import { buscarProjeto, listarCategorias } from "@/lib/dados";
 import { formatBRL, formatDate, formatPercent } from "@/lib/format";
-import { previstoRealizado } from "@/lib/despesas";
+import { nomesDeCategorias, previstoRealizado } from "@/lib/despesas";
+import { pendenciasPrestacao } from "@/lib/prestacao";
 import { numeroProjeto, totaisOrcamento } from "@/lib/projetos";
 import { Adiantamentos } from "./adiantamentos";
 import { Anexos } from "./anexos";
+import { Prestacao } from "./prestacao";
 import { MudarSituacao } from "./situacao";
 
 export async function generateMetadata({ params }: PageProps<"/projetos/[id]">): Promise<Metadata> {
@@ -31,13 +33,7 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
   const [projeto, categorias] = await Promise.all([buscarProjeto(id), listarCategorias()]);
   if (!projeto) notFound();
 
-  const nomePai = new Map(categorias.map((c) => [c.id, c.nome]));
-  const nomeCat = new Map(
-    categorias.map((c) => [
-      c.id,
-      c.parent_id ? `${c.nome} (${nomePai.get(c.parent_id)})` : c.nome,
-    ]),
-  );
+  const nomeCat = nomesDeCategorias(categorias);
   const ordem = new Map(categorias.map((c) => [c.id, c.ordem]));
   const itens = [...projeto.orcamento].sort(
     (a, b) => (ordem.get(a.categoria_id) ?? 0) - (ordem.get(b.categoria_id) ?? 0),
@@ -69,7 +65,7 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
         descricao={[projeto.modalidade?.nome, projeto.etapa].filter(Boolean).join(" · ")}
       >
         <div className="flex gap-2">
-          <MudarSituacao id={projeto.id} situacao={projeto.situacao} />
+          <MudarSituacao key={projeto.situacao} id={projeto.id} situacao={projeto.situacao} />
           <Link
             href={`/projetos/${projeto.id}/editar`}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
@@ -79,8 +75,8 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
         </div>
       </PageHeader>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-4">
           <Card className="p-4">
             <dl className="grid gap-4 sm:grid-cols-2">
               <Dado rotulo="Período">{periodo}</Dado>
@@ -259,6 +255,13 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
             adiantamentos={projeto.adiantamentos}
             despesas={projeto.despesas}
             responsavelPadrao={projeto.responsavel}
+          />
+          <Prestacao
+            projetoId={projeto.id}
+            numero={numero}
+            situacao={projeto.situacao}
+            conferidaEm={projeto.prestacao_conferida_em}
+            pendencias={pendenciasPrestacao(projeto)}
           />
           <Anexos projetoId={projeto.id} anexos={projeto.anexos} />
         </div>

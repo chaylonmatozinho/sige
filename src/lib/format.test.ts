@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBRL, formatDate, formatPercent, parseBRL } from "./format";
+import { formatBRL, formatDate, formatDiaLocal, formatPercent, parseBRL } from "./format";
 
 describe("formatBRL", () => {
   it("formata em reais", () => {
@@ -37,5 +37,12 @@ describe("parseBRL", () => {
     expect(parseBRL("")).toBeNull();
     expect(parseBRL("abc")).toBeNull();
     expect(parseBRL("1,2,3")).toBeNull();
+  });
+});
+
+describe("formatDiaLocal", () => {
+  it("usa o dia de Curitiba, não o de UTC", () => {
+    expect(formatDiaLocal("2026-12-29T01:30:00+00:00")).toBe("28/12/2026");
+    expect(formatDiaLocal(null)).toBe("");
   });
 });

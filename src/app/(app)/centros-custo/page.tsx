@@ -11,14 +11,14 @@ export default async function CentrosPage({ searchParams }: PageProps<"/centros-
   const { ano: anoUrl } = await searchParams;
   const anos = await anosComPeo();
   const ano = escolherAno(anoUrl, anos);
-  const centros = await centrosComPeo(ano);
+  const { centros, semCentro } = await centrosComPeo(ano);
   const anterior = anos.find((a) => a < ano);
 
   return (
     <>
       <PageHeader
         titulo="Centros de custo"
-        descricao="Centros oficiais do Financeiro e o PEO aprovado em cada exercício."
+        descricao="PEO aprovado, realizado e saldo de cada centro oficial no exercício."
       >
         <nav aria-label="Exercício" className="flex gap-1 rounded-lg bg-slate-200 p-1">
           {opcoesDeAno(anos, ano).map((a) => (
@@ -36,8 +36,8 @@ export default async function CentrosPage({ searchParams }: PageProps<"/centros-
         </nav>
       </PageHeader>
       {!anos.includes(ano) && anterior && <CopiarExercicio de={anterior} para={ano} />}
+      <ListaCentros centros={centros} semCentro={semCentro} ano={ano} />
       <NovoCentro ano={ano} />
-      <ListaCentros centros={centros} ano={ano} />
     </>
   );
 }
