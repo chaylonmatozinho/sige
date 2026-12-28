@@ -2,15 +2,19 @@
 
 import { startTransition, useActionState, useRef, useState } from "react";
 import Link from "next/link";
-import { Camera, FileText, X } from "lucide-react";
+import { Camera, FileText, TriangleAlert, X } from "lucide-react";
 import type { FormState } from "@/components/form";
 import { Card, Input, Select, cx } from "@/components/ui";
 import type { Adiantamento, Categoria, Despesa } from "@/lib/dados";
 import { LIMITE_MB, nomeSeguro, tamanhoArquivo } from "@/lib/arquivos";
 import { formatarDocumento } from "@/lib/despesas";
-import { formatBRL } from "@/lib/format";
+import { formatBRL, formatDate } from "@/lib/format";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { salvarDespesa } from "@/app/(app)/projetos/despesas-actions";
+import {
+  salvarDespesa,
+  verificarDuplicada,
+  type DespesaParecida,
+} from "@/app/(app)/projetos/despesas-actions";
 
 function Campo({
   rotulo,
@@ -58,6 +62,9 @@ export function FormularioDespesa({
 }) {
   const [state, formAction, pending] = useActionState(salvarDespesa, {} as FormState);
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [parecidas, setParecidas] = useState<DespesaParecida[]>([]);
+  /** "Salvar e lançar outra" continua valendo depois do aviso de nota repetida. */
+  const depoisEscolhido = useRef("");
   const [removerNota, setRemoverNota] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState<string | null>(null);
@@ -88,20 +95,31 @@ export function FormularioDespesa({
     setErroEnvio(null);
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const dados = new FormData(e.currentTarget);
-    if (submitter?.name) dados.set(submitter.name, submitter.value);
+    const confirmada = submitter?.name === "salvar_parecida";
+    if (!confirmada) depoisEscolhido.current = submitter?.name === "depois" ? submitter.value : "";
+    dados.set("depois", depoisEscolhido.current);
     dados.delete("arquivo");
-    if (arquivo) {
-      if (arquivo.size > LIMITE_MB * 1024 * 1024) {
-        setErroEnvio(`A nota passa de ${LIMITE_MB} MB.`);
+    if (arquivo && arquivo.size > LIMITE_MB * 1024 * 1024) {
+      setErroEnvio(`A nota passa de ${LIMITE_MB} MB.`);
+      return;
+    }
+    setEnviando(true);
+    if (!confirmada) {
+      // Se a verificação falhar, não impede de salvar: é só um aviso.
+      const achadas = await verificarDuplicada(dados).catch(() => []);
+      if (achadas.length) {
+        setParecidas(achadas);
+        setEnviando(false);
         return;
       }
-      setEnviando(true);
+    }
+    if (arquivo) {
       const caminho = `${projetoId}/despesas/${crypto.randomUUID()}-${nomeSeguro(arquivo.name)}`;
       const up = await createBrowserSupabase()
         .storage.from("projetos")
         .upload(caminho, arquivo, { contentType: arquivo.type || undefined });
-      setEnviando(false);
       if (up.error) {
+        setEnviando(false);
         setErroEnvio(`Não foi possível enviar a nota: ${up.error.message}`);
         return;
       }
@@ -110,6 +128,7 @@ export function FormularioDespesa({
       dados.set("nota_mime", arquivo.type);
       dados.set("nota_tamanho", String(arquivo.size));
     }
+    setEnviando(false);
     if (removerNota) dados.set("remover_nota", "1");
     startTransition(() => formAction(dados));
   }
@@ -117,7 +136,7 @@ export function FormularioDespesa({
   const erroMsg = erroEnvio ?? state.erro;
 
   return (
-    <form onSubmit={enviar} className="space-y-4">
+    <form onSubmit={enviar} onChange={() => setParecidas([])} className="space-y-4">
       {despesa && <input type="hidden" name="id" value={despesa.id} />}
       <input type="hidden" name="projeto_id" value={projetoId} />
 
@@ -261,6 +280,38 @@ export function FormularioDespesa({
         </div>
       </Card>
 
+      {parecidas.length > 0 && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="flex items-center gap-2 font-medium">
+            <TriangleAlert size={16} aria-hidden /> Esta nota parece já ter sido lançada
+          </p>
+          <ul className="mt-2 space-y-1">
+            {parecidas.map((d) => (
+              <li key={d.id}>
+                <a
+                  href={`/projetos/${d.projeto_id}/despesas/${d.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  {d.fornecedor}
+                </a>{" "}
+                · {formatDate(d.data)} · {formatBRL(d.valor)}
+                {d.numero_nota ? ` · nº ${d.numero_nota}` : ""} · projeto {d.projeto}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="submit"
+            name="salvar_parecida"
+            disabled={ocupado}
+            className="mt-3 rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-medium hover:bg-amber-100 disabled:opacity-60"
+          >
+            Salvar mesmo assim
+          </button>
+        </div>
+      )}
+
       {erroMsg && (
         <p role="alert" className="text-sm text-red-700">
           {erroMsg}
@@ -273,7 +324,7 @@ export function FormularioDespesa({
           disabled={ocupado}
           className="inline-flex items-center justify-center rounded-lg bg-marca-800 px-3 py-2 text-sm font-medium text-white hover:bg-marca-900 disabled:opacity-60"
         >
-          {enviando ? "Enviando a nota…" : pending ? "Aguarde…" : "Salvar despesa"}
+          {enviando ? "Salvando…" : pending ? "Aguarde…" : "Salvar despesa"}
         </button>
         {!despesa && (
           <button

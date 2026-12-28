@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { Badge, Card, Input, Label, Vazio } from "@/components/ui";
 import type { CentroComPeo } from "@/lib/dados";
-import { formatBRL, formatPercent } from "@/lib/format";
+import { UsoPeo } from "@/components/uso-peo";
+import { formatBRL } from "@/lib/format";
 import { copiarExercicio, criarCentro, editarCentro } from "./actions";
 
 function valorParaCampo(v: number) {
@@ -14,7 +16,7 @@ function valorParaCampo(v: number) {
 
 export function NovoCentro({ ano }: { ano: number }) {
   return (
-    <Card className="mb-6 p-4">
+    <Card className="mt-6 p-4">
       <h2 className="mb-3 text-sm font-semibold">Novo centro de custo oficial</h2>
       <ActionForm
         action={criarCentro}
@@ -59,7 +61,7 @@ export function CopiarExercicio({ de, para }: { de: number; para: number }) {
   );
 }
 
-function Linha({ c, ano, total }: { c: CentroComPeo; ano: number; total: number }) {
+function Linha({ c, ano }: { c: CentroComPeo; ano: number }) {
   const [editando, setEditando] = useState(false);
 
   if (editando) {
@@ -120,14 +122,11 @@ function Linha({ c, ano, total }: { c: CentroComPeo; ano: number; total: number 
             ? c.modalidades.map((m) => m.nome).join(" · ")
             : "Nenhuma modalidade vinculada"}
         </p>
+        <div className="mt-2">
+          <UsoPeo peo={c.valor_peo} realizado={c.realizado} />
+        </div>
       </div>
       {!c.ativo && <Badge ativo={false} />}
-      <div className="text-right">
-        <p className="font-medium tabular-nums">{formatBRL(c.valor_peo)}</p>
-        <p className="text-xs text-slate-400 tabular-nums">
-          {total > 0 ? formatPercent(c.valor_peo / total) : "—"} do total
-        </p>
-      </div>
       <button
         aria-label={`Editar ${c.nome}`}
         onClick={() => setEditando(true)}
@@ -139,20 +138,41 @@ function Linha({ c, ano, total }: { c: CentroComPeo; ano: number; total: number 
   );
 }
 
-export function ListaCentros({ centros, ano }: { centros: CentroComPeo[]; ano: number }) {
+export function ListaCentros({
+  centros,
+  semCentro,
+  ano,
+}: {
+  centros: CentroComPeo[];
+  /** Gasto de modalidades ainda sem centro de custo. */
+  semCentro: number;
+  ano: number;
+}) {
   const total = centros.reduce((s, c) => s + c.valor_peo, 0);
+  const realizado = centros.reduce((s, c) => s + c.realizado, semCentro);
   return (
     <Card>
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-        <h2 className="text-sm font-semibold">{centros.length} centros de custo</h2>
-        <p className="text-sm">
-          PEO {ano}: <strong className="tabular-nums">{formatBRL(total)}</strong>
+      <div className="rounded-t-xl border-b border-slate-200 bg-slate-50 px-4 py-3">
+        <h2 className="mb-2 text-sm font-semibold">Total de {ano}</h2>
+        <UsoPeo peo={total} realizado={realizado} />
+        <p className="mt-2 text-xs text-slate-500">
+          Realizado = despesas lançadas nos projetos com nota de {ano}. As diárias dos técnicos e as
+          receitas ainda não entram.
         </p>
       </div>
+      {semCentro > 0 && (
+        <p className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <strong className="tabular-nums">{formatBRL(semCentro)}</strong> foram gastos em modalidades
+          sem centro de custo. Entram no total, mas em nenhum centro abaixo.{" "}
+          <Link href="/modalidades" className="font-medium underline">
+            Definir centro
+          </Link>
+        </p>
+      )}
       {centros.length ? (
         <ul className="divide-y divide-slate-100">
           {centros.map((c) => (
-            <Linha key={c.id} c={c} ano={ano} total={total} />
+            <Linha key={c.id} c={c} ano={ano} />
           ))}
         </ul>
       ) : (

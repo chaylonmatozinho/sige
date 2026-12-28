@@ -1,4 +1,5 @@
 import "server-only";
+import { gastoPorCentro } from "./orcamento";
 import { createClient } from "./supabase/server";
 
 export type CentroCusto = {
@@ -26,6 +27,8 @@ export type Categoria = {
 
 export type CentroComPeo = CentroCusto & {
   valor_peo: number;
+  /** Despesas lançadas com data no exercício. */
+  realizado: number;
   modalidades: { id: string; nome: string }[];
 };
 
@@ -73,24 +76,35 @@ export async function anosComPeo(): Promise<number[]> {
   return [...new Set((data ?? []).map((r) => r.ano as number))].sort((a, b) => b - a);
 }
 
-export async function centrosComPeo(ano: number): Promise<CentroComPeo[]> {
+/** Centros com PEO e realizado no ano, e o gasto de modalidades sem centro. */
+export async function centrosComPeo(
+  ano: number,
+): Promise<{ centros: CentroComPeo[]; semCentro: number }> {
   const supabase = await createClient();
-  const [centros, peos, modalidades] = await Promise.all([
+  const [centros, peos, modalidades, gastos] = await Promise.all([
     listarCentros(),
     supabase.from("orcamentos_peo").select("centro_custo_id, valor_peo").eq("ano", ano),
     listarModalidades(),
+    supabase.from("gastos_por_modalidade").select("modalidade_id, total").eq("ano", ano),
   ]);
   falhou("PEO", peos.error);
+  falhou("gastos do ano", gastos.error);
   const porCentro = new Map(
     (peos.data ?? []).map((p) => [p.centro_custo_id as string, Number(p.valor_peo)]),
   );
-  return centros.map((c) => ({
+  const gasto = gastoPorCentro(
+    (gastos.data ?? []).map((g) => ({ modalidade_id: g.modalidade_id, total: Number(g.total) })),
+    modalidades,
+  );
+  const lista = centros.map((c) => ({
     ...c,
     valor_peo: porCentro.get(c.id) ?? 0,
+    realizado: gasto.porCentro.get(c.id) ?? 0,
     modalidades: modalidades
       .filter((m) => m.centro_custo_id === c.id)
       .map((m) => ({ id: m.id, nome: m.nome })),
   }));
+  return { centros: lista, semCentro: gasto.semCentro };
 }
 
 // ---------- Projetos (Sprint 2) ----------
@@ -113,7 +127,8 @@ export type ProjetoResumo = {
   anexos: number;
 };
 
-export type Projeto = Omit<ProjetoResumo, "custo_clube" | "anexos"> & {
+export type Projeto = Omit<ProjetoResumo, "custo_clube" | "anexos" | "modalidade"> & {
+  modalidade: { id: string; nome: string; centro: { nome: string } | null } | null;
   modalidade_id: string;
   data_projeto: string | null;
   qtd_atletas: number | null;
@@ -124,6 +139,7 @@ export type Projeto = Omit<ProjetoResumo, "custo_clube" | "anexos"> & {
   observacoes: string | null;
   diarias_tecnicos: number;
   diarias_dias: number;
+  prestacao_conferida_em: string | null;
   atualizado_em: string;
   orcamento: {
     id: string;
@@ -227,7 +243,7 @@ export async function buscarProjeto(id: string): Promise<Projeto | null> {
   const { data, error } = await supabase
     .from("projetos")
     .select(
-      `*, modalidade:modalidades(id, nome),
+      `*, modalidade:modalidades(id, nome, centro:centros_custo(nome)),
        orcamento:projeto_orcamento(id, categoria_id, despesa_prevista, receita_prevista),
        anexos:projeto_anexos(id, nome, caminho, tipo, mime, tamanho, criado_em),
        despesas:projeto_despesas(id, categoria_id, adiantamento_id, data, fornecedor, cnpj,

@@ -31,6 +31,12 @@ export function formatDate(data: string | Date | null | undefined): string {
   return `${d}/${mo}/${data.getFullYear()}`;
 }
 
+/** Dia de um horário gravado pelo banco (em UTC), no fuso de Curitiba. */
+export function formatDiaLocal(horario: string | null | undefined): string {
+  if (!horario) return "";
+  return new Date(horario).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+}
+
 /**
  * Lê um valor digitado em reais: aceita "1.234,56", "1234,56", "R$ 1.234",
  * "1234.56" e "1234". Retorna null se não for um número válido.

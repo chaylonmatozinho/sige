@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/components/form";
-import { lerDocumento } from "@/lib/despesas";
+import { lerDocumento, pareceDuplicada } from "@/lib/despesas";
 import { parseBRL } from "@/lib/format";
+import { numeroProjeto } from "@/lib/projetos";
 import { erro, erroDoBanco, ok, texto } from "@/lib/validar";
 
 function data(form: FormData, campo: string): string | null {
@@ -95,6 +96,66 @@ export async function salvarDespesa(_p: FormState, form: FormData): Promise<Form
   atualizar(projeto_id);
   if (texto(form, "depois") === "outra") redirect(`/projetos/${projeto_id}/despesas/nova?ok=1&data=${dataDespesa}`);
   redirect(`/projetos/${projeto_id}#despesas`);
+}
+
+export type DespesaParecida = {
+  id: string;
+  projeto_id: string;
+  projeto: string;
+  data: string;
+  valor: number;
+  fornecedor: string;
+  numero_nota: string | null;
+};
+
+/**
+ * Procura, em todos os projetos, despesas que parecem ser a mesma nota (H18).
+ * É só um aviso: campos inválidos são tratados depois, ao salvar.
+ */
+export async function verificarDuplicada(form: FormData): Promise<DespesaParecida[]> {
+  const dia = data(form, "data");
+  const valor = parseBRL(texto(form, "valor"));
+  if (!dia || !valor) return [];
+  const nota = {
+    data: dia,
+    valor,
+    fornecedor: texto(form, "fornecedor"),
+    cnpj: lerDocumento(texto(form, "cnpj")) || null,
+    numero_nota: texto(form, "numero_nota") || null,
+  };
+  const supabase = await createClient();
+  const colunas =
+    "id, projeto_id, data, valor, fornecedor, cnpj, numero_nota, projeto:projetos(numero, ano)";
+  const [mesmoDia, mesmoCnpj] = await Promise.all([
+    supabase.from("projeto_despesas").select(colunas).eq("data", dia).eq("valor", valor),
+    nota.cnpj && nota.numero_nota
+      ? supabase
+          .from("projeto_despesas")
+          .select(colunas)
+          .eq("cnpj", nota.cnpj)
+          .not("numero_nota", "is", null)
+          .order("data", { ascending: false })
+      : { data: [], error: null },
+  ]);
+  if (mesmoDia.error || mesmoCnpj.error) return [];
+  const id = texto(form, "id");
+  const achadas = new Map(
+    [...mesmoDia.data, ...mesmoCnpj.data]
+      .filter((d) => d.id !== id && pareceDuplicada(nota, { ...d, valor: Number(d.valor) }))
+      .map((d) => [d.id as string, d]),
+  );
+  return [...achadas.values()].slice(0, 5).map((d) => {
+    const p = [d.projeto].flat()[0] as { numero: number; ano: number } | undefined;
+    return {
+      id: d.id,
+      projeto_id: d.projeto_id,
+      projeto: p ? numeroProjeto(p.numero, p.ano) : "",
+      data: d.data,
+      valor: Number(d.valor),
+      fornecedor: d.fornecedor,
+      numero_nota: d.numero_nota,
+    };
+  });
 }
 
 export async function excluirDespesa(id: string): Promise<{ erro?: string }> {
