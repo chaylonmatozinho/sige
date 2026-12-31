@@ -35,6 +35,15 @@ hospedar na Vercel.
 
 Sem migration: usa as tabelas das sprints anteriores.
 
+## Receitas do projeto
+
+Receitas recebidas (pais, projeto de receita como colônia de férias, patrocínio,
+outra), ligadas a um item do orçamento ou ao projeto todo. A tela do projeto e o
+PDF mostram despesa e receita, previstas e realizadas, por item, e o custo CMP
+real = despesas lançadas − receitas recebidas. Regras em `src/lib/receitas.ts`,
+tabela `projeto_receitas`. O saldo do PEO e a tela Gastos continuam contando só
+as despesas.
+
 ## Sprint 5 (entregue)
 
 | História | O que faz |

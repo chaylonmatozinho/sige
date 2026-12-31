@@ -201,6 +201,17 @@ export type Projeto = Omit<ProjetoResumo, "custo_clube" | "anexos" | "modalidade
   anexos: Anexo[];
   despesas: Despesa[];
   adiantamentos: Adiantamento[];
+  receitas: Receita[];
+};
+
+export type Receita = {
+  id: string;
+  /** Item que a receita ajuda a pagar; null = projeto todo. */
+  categoria_id: string | null;
+  origem: string;
+  descricao: string | null;
+  data: string;
+  valor: number;
 };
 
 export type Despesa = {
@@ -300,13 +311,16 @@ export async function buscarProjeto(id: string): Promise<Projeto | null> {
        despesas:projeto_despesas(id, categoria_id, adiantamento_id, data, fornecedor, cnpj,
          numero_nota, descricao, valor, nota_caminho, nota_nome, nota_mime, nota_tamanho),
        adiantamentos:projeto_adiantamentos(id, responsavel, data, valor, valor_devolvido,
-         data_devolucao, observacoes)`,
+         data_devolucao, observacoes),
+       receitas:projeto_receitas(id, categoria_id, origem, descricao, data, valor)`,
     )
     .eq("id", id)
     .order("criado_em", { referencedTable: "projeto_anexos", ascending: false })
     .order("data", { referencedTable: "projeto_despesas" })
     .order("criado_em", { referencedTable: "projeto_despesas" })
     .order("criado_em", { referencedTable: "projeto_adiantamentos" })
+    .order("data", { referencedTable: "projeto_receitas" })
+    .order("criado_em", { referencedTable: "projeto_receitas" })
     .maybeSingle();
   if (error?.code === "22P02") return null; // id que não é uuid
   falhou("projeto", error);
@@ -334,6 +348,7 @@ export async function buscarProjeto(id: string): Promise<Projeto | null> {
       valor: Number(a.valor),
       valor_devolvido: a.valor_devolvido == null ? null : Number(a.valor_devolvido),
     })),
+    receitas: ((data.receitas ?? []) as Receita[]).map((r) => ({ ...r, valor: Number(r.valor) })),
     diarias_valor: Number(data.diarias_valor),
     modalidade: umOuNada(data.modalidade),
     orcamento: (data.orcamento ?? []).map(

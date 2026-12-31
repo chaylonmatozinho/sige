@@ -132,7 +132,7 @@ export function Prestacao({
               Marcar como conferida
             </button>
             <p className="text-xs text-slate-400">
-              Se uma despesa mudar depois, será preciso conferir de novo.
+              Se uma despesa ou receita mudar depois, será preciso conferir de novo.
             </p>
           </>
         )}

@@ -11,10 +11,11 @@ import {
   type PDFPage,
 } from "@cantoo/pdf-lib";
 import type { Despesa, Projeto } from "./dados";
-import { formatarDocumento, previstoRealizado, resumoAdiantamento } from "./despesas";
+import { formatarDocumento, resumoAdiantamento } from "./despesas";
 import { formatBRL, formatDate, formatDiaLocal } from "./format";
 import { acerto, textoPdf } from "./prestacao";
-import { numeroProjeto, totaisOrcamento } from "./projetos";
+import { numeroProjeto } from "./projetos";
+import { ROTULO_SEM_ITEM, SEM_ITEM, quadroDoProjeto, rotuloOrigem } from "./receitas";
 
 export type DadosPrestacao = {
   projeto: Projeto;
@@ -194,6 +195,7 @@ export async function gerarPrestacaoPdf(
 
   cabecalho(e, p, numero, hoje);
   previsto(e, p, categorias);
+  receitas(e, p, categorias);
   adiantamentos(e, p);
   despesas(e, p, categorias);
   assinaturas(e);
@@ -279,31 +281,91 @@ function cabecalho(e: Escritor, p: Projeto, numero: string, hoje: string) {
 }
 
 function previsto(e: Escritor, p: Projeto, categorias: Record<string, string>) {
-  const comp = previstoRealizado(p.orcamento, p.despesas);
-  const t = totaisOrcamento(p.orcamento, p.diarias_valor);
-  const valores = (l: { previsto: number; realizado: number; diferenca: number }): Celula[] => [
-    { texto: formatBRL(l.previsto) },
-    { texto: formatBRL(l.realizado) },
+  const comp = quadroDoProjeto(p.orcamento, p.despesas, p.receitas);
+  const valor = (n: number): Celula => ({ texto: n ? formatBRL(n) : "-" });
+  const valores = (l: Omit<(typeof comp.linhas)[number], "categoria_id">): Celula[] => [
+    valor(l.previsto),
+    valor(l.receitaPrevista),
+    valor(l.realizado),
+    valor(l.receitaRecebida),
     { texto: formatBRL(l.diferenca), cor: l.diferenca < 0 ? VERMELHO : PRETO },
   ];
   e.secao("Previsto x realizado");
   e.tabela(
     [
-      { titulo: "Categoria", largura: UTIL - 270 },
+      { titulo: "Item", largura: UTIL - 380 },
+      { titulo: "Despesa prevista", largura: 76, direita: true },
+      { titulo: "Receita prevista", largura: 76, direita: true },
+      { titulo: "Despesa realizada", largura: 76, direita: true },
+      { titulo: "Receita realizada", largura: 76, direita: true },
+      { titulo: "Diferença", largura: 76, direita: true },
+    ],
+    comp.linhas.map((l) => [
+      { texto: l.categoria_id === SEM_ITEM ? ROTULO_SEM_ITEM : (categorias[l.categoria_id] ?? "-") },
+      ...valores(l),
+    ]),
+    [{ texto: "Total" }, ...valores(comp)],
+  );
+  e.y -= 3;
+  e.paragrafo(
+    [
+      "Diferença = despesa prevista - realizada",
+      p.diarias_valor > 0 && `Diárias dos técnicos (fora das despesas acima): ${formatBRL(p.diarias_valor)}`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    { tamanho: 8, cor: CINZA },
+  );
+
+  e.secao("Custo para o clube");
+  e.tabela(
+    [
+      { titulo: "", largura: UTIL - 270 },
       { titulo: "Previsto", largura: 90, direita: true },
       { titulo: "Realizado", largura: 90, direita: true },
-      { titulo: "Diferença", largura: 90, direita: true },
+      { titulo: "Saldo", largura: 90, direita: true },
     ],
-    comp.linhas.map((l) => [{ texto: categorias[l.categoria_id] ?? "-" }, ...valores(l)]),
-    [{ texto: "Total de despesas" }, ...valores(comp)],
+    [
+      [{ texto: "Despesas" }, valor(comp.previsto), valor(comp.realizado), { texto: "" }],
+      [
+        { texto: "Receitas (pais, projetos de receita e outras)" },
+        valor(comp.receitaPrevista),
+        valor(comp.receitaRecebida),
+        { texto: "" },
+      ],
+    ],
+    [
+      { texto: "Custo CMP (despesas - receitas)" },
+      { texto: formatBRL(comp.cmpPrevisto) },
+      { texto: formatBRL(comp.cmpReal) },
+      { texto: formatBRL(comp.saldo), cor: comp.saldo < 0 ? VERMELHO : PRETO },
+    ],
   );
-  const extras = [
-    t.receitas > 0 && `Receitas previstas: ${formatBRL(t.receitas)}`,
-    `Custo CMP previsto: ${formatBRL(t.custoCmp)}`,
-    t.diarias > 0 && `Diárias dos técnicos (fora das despesas acima): ${formatBRL(t.diarias)}`,
-  ].filter(Boolean);
-  e.y -= 3;
-  e.paragrafo(extras.join(" · "), { tamanho: 8, cor: CINZA });
+}
+
+function receitas(e: Escritor, p: Projeto, categorias: Record<string, string>) {
+  if (!p.receitas.length) return;
+  e.secao(`Receitas recebidas (${p.receitas.length})`);
+  e.tabela(
+    [
+      { titulo: "Data", largura: 56 },
+      { titulo: "Origem", largura: UTIL - 286 },
+      { titulo: "Ajuda a pagar", largura: 155 },
+      { titulo: "Valor", largura: 75, direita: true },
+    ],
+    p.receitas.map((r) => [
+      { texto: formatDate(r.data) },
+      { texto: rotuloOrigem(r.origem), detalhe: r.descricao ?? undefined },
+      { texto: r.categoria_id ? (categorias[r.categoria_id] ?? "-") : ROTULO_SEM_ITEM },
+      { texto: formatBRL(r.valor) },
+    ]),
+    [
+      { texto: "" },
+      { texto: "Total" },
+      { texto: "" },
+      { texto: formatBRL(p.receitas.reduce((s, r) => s + r.valor, 0)) },
+    ],
+  );
 }
 
 function adiantamentos(e: Escritor, p: Projeto) {
