@@ -40,6 +40,7 @@ const projeto = (mais: Partial<Projeto>) =>
     diarias_valor: 0,
     despesas: [],
     adiantamentos: [],
+    receitas: [],
     ...mais,
   }) as unknown as Projeto;
 
@@ -108,6 +109,15 @@ describe("gerarPrestacaoPdf", () => {
     });
     expect(r.falhas).toEqual(["Nota 1 (Churrascaria São João)", "Nota 2 (Churrascaria São João)"]);
     expect(await paginas(r.pdf)).toBe(1 + 3);
+  });
+  it("aceita receitas com e sem item", async () => {
+    const receita = { id: "r", origem: "pais", descricao: null, data: "2026-11-01", valor: 40 };
+    const receitas = [
+      { ...receita, categoria_id: "c1" },
+      { ...receita, categoria_id: null, origem: "projeto_receita", descricao: "Colônia de férias" },
+    ];
+    const r = await gerar(projeto({ receitas }), async () => null);
+    expect(await paginas(r.pdf)).toBe(1);
   });
   it("aceita muitas despesas e textos longos", async () => {
     const despesas = Array.from({ length: 80 }, (_, i) =>

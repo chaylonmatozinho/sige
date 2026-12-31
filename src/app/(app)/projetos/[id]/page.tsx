@@ -6,12 +6,14 @@ import { FundoQuadra } from "@/components/quadra";
 import { Card, Voltar, cx } from "@/components/ui";
 import { buscarProjeto, listarCategorias } from "@/lib/dados";
 import { formatBRL, formatDate, formatPercent } from "@/lib/format";
-import { nomesDeCategorias, previstoRealizado } from "@/lib/despesas";
+import { nomesDeCategorias } from "@/lib/despesas";
 import { pendenciasPrestacao } from "@/lib/prestacao";
 import { numeroProjeto, totaisOrcamento } from "@/lib/projetos";
+import { ROTULO_SEM_ITEM, SEM_ITEM, quadroDoProjeto } from "@/lib/receitas";
 import { Adiantamentos } from "./adiantamentos";
 import { Anexos } from "./anexos";
 import { Prestacao } from "./prestacao";
+import { Receitas } from "./receitas";
 import { MudarSituacao } from "./situacao";
 
 export async function generateMetadata({ params }: PageProps<"/projetos/[id]">): Promise<Metadata> {
@@ -57,9 +59,11 @@ function BarraItem({
 function Placar({
   rotulo,
   alerta = false,
+  detalhe,
   children,
 }: {
   rotulo: string;
+  detalhe?: React.ReactNode;
   alerta?: boolean;
   children: React.ReactNode;
 }) {
@@ -69,7 +73,55 @@ function Placar({
       <dd className={cx("letreiro mt-1.5 text-xl tabular-nums sm:text-3xl", alerta && "text-bola")}>
         {children}
       </dd>
+      {detalhe && <dd className="mt-1.5 text-xs text-marca-50">{detalhe}</dd>}
     </div>
+  );
+}
+
+/** Despesa e receita de um item, previstas e realizadas. */
+function LinhaQuadro({
+  valores: v,
+  children,
+}: {
+  valores: {
+    previsto: number;
+    realizado: number;
+    diferenca: number;
+    receitaPrevista: number;
+    receitaRecebida: number;
+  };
+  children: React.ReactNode;
+}) {
+  const semReceita = !v.receitaPrevista && !v.receitaRecebida;
+  const valor = (rotulo: string, n: number, posicao: string, esconder = false) => (
+    <td
+      className={cx(
+        "px-3 py-2 text-right whitespace-nowrap tabular-nums max-sm:flex max-sm:justify-between max-sm:px-4 max-sm:py-1",
+        posicao,
+        esconder && "max-sm:hidden",
+      )}
+    >
+      <span className="text-xs font-normal text-slate-500 sm:hidden">{rotulo}</span>
+      {n ? formatBRL(n) : "—"}
+    </td>
+  );
+  return (
+    <tr className="max-sm:grid max-sm:grid-cols-2 max-sm:py-1.5">
+      <td className="px-4 py-2.5 max-sm:col-span-2 max-sm:py-1">{children}</td>
+      {valor("Despesa", v.previsto, "max-sm:col-start-1 max-sm:row-start-2")}
+      {valor("Receita", v.receitaPrevista, "max-sm:col-start-1 max-sm:row-start-3", semReceita)}
+      {valor("Despesa", v.realizado, "max-sm:col-start-2 max-sm:row-start-2")}
+      {valor("Receita", v.receitaRecebida, "max-sm:col-start-2 max-sm:row-start-3", semReceita)}
+      <td
+        className={cx(
+          "px-4 py-2 text-right whitespace-nowrap tabular-nums max-sm:col-span-2 max-sm:row-start-4 max-sm:py-1",
+          v.diferenca < 0 ? "text-red-700" : "text-slate-600",
+        )}
+      >
+        <span className="text-xs font-normal text-slate-500 sm:hidden">Diferença </span>
+        {formatBRL(v.diferenca)}
+      </td>
+    </tr>
   );
 }
 
@@ -84,7 +136,16 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
     (a, b) => (ordem.get(a.categoria_id) ?? 0) - (ordem.get(b.categoria_id) ?? 0),
   );
   const t = totaisOrcamento(itens, projeto.diarias_valor);
-  const comp = previstoRealizado(itens, projeto.despesas);
+  const comp = quadroDoProjeto(itens, projeto.despesas, projeto.receitas);
+  // Itens para ligar uma receita: os do projeto primeiro, depois as outras categorias.
+  const doProjeto = new Set(comp.linhas.map((l) => l.categoria_id));
+  const itensReceita = categorias
+    .filter((c) => c.ativo || doProjeto.has(c.id))
+    .map((c) => ({ id: c.id, nome: nomeCat.get(c.id) ?? c.nome }))
+    .sort(
+      (a, b) =>
+        Number(doProjeto.has(b.id)) - Number(doProjeto.has(a.id)) || a.nome.localeCompare(b.nome, "pt-BR"),
+    );
   const maior = Math.max(1, ...comp.linhas.flatMap((l) => [l.previsto, l.realizado]));
   const nomeAdiant = new Map(projeto.adiantamentos.map((a) => [a.id, a.responsavel]));
   const numero = numeroProjeto(projeto.numero, projeto.ano);
@@ -133,7 +194,17 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/25 py-5 lg:grid-cols-4 lg:py-6">
           <Placar rotulo="Custo previsto do clube">{formatBRL(t.custoClube)}</Placar>
           <Placar rotulo="Despesas previstas">{formatBRL(comp.previsto)}</Placar>
-          <Placar rotulo="Despesas lançadas">{formatBRL(comp.realizado)}</Placar>
+          <Placar
+            rotulo="Despesas lançadas"
+            detalhe={
+              comp.receitaRecebida > 0 &&
+              (comp.cmpReal > 0
+                ? `${formatBRL(comp.cmpReal)} do clube + ${formatBRL(comp.receitaRecebida)} de receitas`
+                : `${formatBRL(comp.receitaRecebida)} de receitas recebidas`)
+            }
+          >
+            {formatBRL(comp.realizado)}
+          </Placar>
           <Placar rotulo={comp.diferenca < 0 ? "Passou do previsto" : "Ainda disponível"} alerta={comp.diferenca < 0}>
             {formatBRL(Math.abs(comp.diferenca))}
           </Placar>
@@ -166,57 +237,63 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
             </h2>
             {comp.linhas.length ? (
               <div className="overflow-x-auto">
-                {/* No celular o nome ocupa a linha toda e os três valores ficam embaixo. */}
+                {/* No celular: nome e diferença em cima, previsto à esquerda e realizado à direita. */}
                 <table className="w-full text-sm max-sm:block">
-                  <thead className="max-sm:block">
-                    <tr className="max-sm:grid max-sm:grid-cols-3 text-left text-xs text-slate-500">
-                      <th className="px-4 py-2 font-medium max-sm:hidden">Item</th>
-                      <th className="px-4 py-2 text-right font-medium">Previsto</th>
-                      <th className="px-4 py-2 text-right font-medium">Realizado</th>
-                      <th className="px-4 py-2 text-right font-medium">Diferença</th>
+                  <thead className="text-xs text-slate-500 max-sm:block">
+                    <tr className="max-sm:grid max-sm:grid-cols-2">
+                      <th rowSpan={2} className="px-4 py-2 text-left align-bottom font-medium max-sm:hidden">
+                        Item
+                      </th>
+                      <th colSpan={2} className="px-4 pt-2 text-right font-semibold max-sm:pb-2 sm:border-l sm:border-slate-100 sm:text-center">
+                        Previsto
+                      </th>
+                      <th colSpan={2} className="px-4 pt-2 text-right font-semibold max-sm:pb-2 sm:border-l sm:border-slate-100 sm:text-center">
+                        Realizado
+                      </th>
+                      <th rowSpan={2} className="px-4 py-2 text-right align-bottom font-medium max-sm:hidden sm:border-l sm:border-slate-100">
+                        Diferença
+                      </th>
+                    </tr>
+                    <tr className="max-sm:hidden">
+                      <th className="px-3 py-2 text-right font-medium sm:border-l sm:border-slate-100">Despesa</th>
+                      <th className="px-3 py-2 text-right font-medium">Receita</th>
+                      <th className="px-3 py-2 text-right font-medium sm:border-l sm:border-slate-100">Despesa</th>
+                      <th className="px-3 py-2 text-right font-medium">Receita</th>
                     </tr>
                   </thead>
-                  <tbody className="max-sm:block divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 max-sm:block">
                     {comp.linhas.map((l) => (
-                      <tr key={l.categoria_id} className="max-sm:grid max-sm:grid-cols-3">
-                        <td className="px-4 py-2.5 max-sm:col-span-3 max-sm:pb-0">
-                          {nomeCat.get(l.categoria_id) ?? "—"}
+                      <LinhaQuadro key={l.categoria_id} valores={l}>
+                        {l.categoria_id === SEM_ITEM ? ROTULO_SEM_ITEM : (nomeCat.get(l.categoria_id) ?? "—")}
+                        {(l.previsto > 0 || l.realizado > 0) && (
                           <BarraItem previsto={l.previsto} realizado={l.realizado} maior={maior} />
-                        </td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
-                          {l.previsto ? formatBRL(l.previsto) : "—"}
-                        </td>
-                        <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
-                          {l.realizado ? formatBRL(l.realizado) : "—"}
-                        </td>
-                        <td
-                          className={`px-4 py-2 text-right whitespace-nowrap tabular-nums ${l.diferenca < 0 ? "text-red-700" : "text-slate-600"}`}
-                        >
-                          {formatBRL(l.diferenca)}
-                        </td>
-                      </tr>
+                        )}
+                      </LinhaQuadro>
                     ))}
                   </tbody>
-                  <tfoot className="max-sm:block border-t border-slate-200 font-medium">
-                    <tr className="max-sm:grid max-sm:grid-cols-3">
-                      <td className="px-4 py-2 max-sm:col-span-3 max-sm:pb-0">Total de despesas</td>
-                      <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{formatBRL(comp.previsto)}</td>
-                      <td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">{formatBRL(comp.realizado)}</td>
+                  <tfoot className="border-t border-slate-200 font-semibold max-sm:block">
+                    <LinhaQuadro valores={comp}>Total</LinhaQuadro>
+                    <tr className="border-t border-slate-200 bg-slate-50 max-sm:grid max-sm:grid-cols-2">
+                      <td className="px-4 py-2.5 max-sm:col-span-2 max-sm:pb-0">
+                        Custo CMP
+                        <span className="block text-xs font-normal text-slate-500">despesas − receitas</span>
+                      </td>
+                      <td colSpan={2} className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums max-sm:px-4">
+                        {formatBRL(comp.cmpPrevisto)}
+                      </td>
+                      <td colSpan={2} className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums max-sm:px-4">
+                        {formatBRL(comp.cmpReal)}
+                      </td>
                       <td
-                        className={`px-4 py-2 text-right whitespace-nowrap tabular-nums ${comp.diferenca < 0 ? "text-red-700" : ""}`}
+                        className={cx(
+                          "px-4 py-2.5 text-right whitespace-nowrap tabular-nums max-sm:col-span-2 max-sm:pt-0",
+                          comp.saldo < 0 && "text-red-700",
+                        )}
                       >
-                        {formatBRL(comp.diferenca)}
+                        <span className="font-normal text-slate-500 sm:hidden">Saldo </span>
+                        {formatBRL(comp.saldo)}
                       </td>
                     </tr>
-                    {t.receitas > 0 && (
-                      <tr className="text-slate-600 max-sm:grid max-sm:grid-cols-3">
-                        <td className="px-4 py-1 font-normal max-sm:col-span-3 max-sm:pb-0">Receitas previstas</td>
-                        <td className="px-4 py-1 text-right font-normal tabular-nums">
-                          {formatBRL(t.receitas)}
-                        </td>
-                        <td colSpan={2} className="max-sm:hidden" />
-                      </tr>
-                    )}
                   </tfoot>
                 </table>
               </div>
@@ -224,9 +301,16 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
               <p className="p-4 text-sm text-slate-500">Nenhum item no orçamento.</p>
             )}
             <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-400">
-              Diferença negativa (em vermelho) = gastou mais do que o previsto.
+              Diferença = despesa prevista − realizada. Em vermelho, gastou mais do que o previsto.
             </p>
           </Card>
+
+          <Receitas
+            projetoId={projeto.id}
+            receitas={projeto.receitas}
+            itens={itensReceita}
+            nomes={Object.fromEntries(nomeCat)}
+          />
 
           <Card id="despesas" className="scroll-mt-4">
             <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2">
@@ -290,8 +374,12 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
 
         <div className="space-y-4 lg:space-y-6">
           <Card className="p-4">
-            <h2 className="mb-3 text-lg font-bold tracking-tight">Custo previsto</h2>
+            <h2 className="mb-3 text-lg font-bold tracking-tight">Quem paga a conta</h2>
             <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
+              <dt className="text-slate-600">Despesas previstas</dt>
+              <dd className="text-right tabular-nums">{formatBRL(t.despesas)}</dd>
+              <dt className="text-slate-600">Receitas previstas</dt>
+              <dd className="text-right tabular-nums">− {formatBRL(t.receitas)}</dd>
               <dt className="text-slate-600">Custo CMP previsto</dt>
               <dd className="text-right tabular-nums">{formatBRL(t.custoCmp)}</dd>
               <dt className="text-slate-600">
@@ -304,7 +392,7 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
                 )}
               </dt>
               <dd className="text-right tabular-nums">{formatBRL(t.diarias)}</dd>
-              <dt className="mt-1 border-t border-slate-200 pt-1 font-semibold">Custo do clube</dt>
+              <dt className="mt-1 border-t border-slate-200 pt-1 font-semibold">Custo previsto do clube</dt>
               <dd className="mt-1 border-t border-slate-200 pt-1 text-right font-semibold tabular-nums">
                 {formatBRL(t.custoClube)}
               </dd>
@@ -316,6 +404,12 @@ export default async function ProjetoPage({ params }: PageProps<"/projetos/[id]"
                     {formatPercent(comp.realizado / comp.previsto)} do previsto
                   </span>
                 )}
+              </dd>
+              <dt className="text-slate-600">Receitas recebidas</dt>
+              <dd className="text-right tabular-nums">− {formatBRL(comp.receitaRecebida)}</dd>
+              <dt className="mt-1 border-t border-slate-200 pt-1 font-semibold">Custo CMP real</dt>
+              <dd className="mt-1 border-t border-slate-200 pt-1 text-right font-semibold tabular-nums">
+                {formatBRL(comp.cmpReal)}
               </dd>
             </dl>
           </Card>
