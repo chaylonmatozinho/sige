@@ -60,6 +60,15 @@ no computador e embaixo no celular (`src/components/sidebar.tsx`: item com
 `curto` aparece na barra do celular, sem `curto` vai para "Mais"). O mapa do PEO
 no Início usa `src/lib/mapa.ts`.
 
+## Calendário
+
+Tela `/calendario`: competições por mês ou no ano, pela data de início e fim do
+projeto (não pelo ano do número: o 181-26 pode acontecer em janeiro de 2027).
+Projeto sem data não aparece, e a tela avisa quantos são. A modalidade
+Recreação e Lazer só aparece quando escolhida no filtro, por não ser competição
+(`FORA_DO_CALENDARIO` em `src/lib/calendario.ts`). Cancelados ficam riscados e
+fora dos totais.
+
 ## Rodar no computador
 
 Pré-requisitos: Node 20+ e Docker (para o Supabase local).

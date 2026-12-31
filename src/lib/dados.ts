@@ -173,6 +173,7 @@ export type ProjetoResumo = {
   responsavel: string | null;
   situacao: string;
   diarias_valor: number;
+  qtd_atletas: number | null;
   modalidade: { id: string; nome: string } | null;
   custo_clube: number;
   anexos: number;
@@ -182,7 +183,6 @@ export type Projeto = Omit<ProjetoResumo, "custo_clube" | "anexos" | "modalidade
   modalidade: { id: string; nome: string; centro: { nome: string } | null } | null;
   modalidade_id: string;
   data_projeto: string | null;
-  qtd_atletas: number | null;
   qtd_comissao: number | null;
   atletas: string | null;
   justificativa: string | null;
@@ -251,42 +251,81 @@ export async function anosComProjetos(): Promise<number[]> {
   return [...new Set((data ?? []).map((r) => r.ano as number))].sort((a, b) => b - a);
 }
 
+const COLUNAS_RESUMO = `id, numero, ano, competicao, etapa, cidade, uf, data_inicio, data_fim,
+  responsavel, situacao, diarias_valor, qtd_atletas,
+  modalidade:modalidades(id, nome),
+  orcamento:projeto_orcamento(despesa_prevista, receita_prevista),
+  anexos:projeto_anexos(count)` as const;
+
 export async function listarProjetos(ano: number): Promise<ProjetoResumo[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("projetos")
-    .select(
-      `id, numero, ano, competicao, etapa, cidade, uf, data_inicio, data_fim, responsavel,
-       situacao, diarias_valor,
-       modalidade:modalidades(id, nome),
-       orcamento:projeto_orcamento(despesa_prevista, receita_prevista),
-       anexos:projeto_anexos(count)`,
-    )
+    .select(COLUNAS_RESUMO)
     .eq("ano", ano)
     .order("numero", { ascending: false });
   falhou("projetos", error);
-  return (data ?? []).map((p) => {
-    const despesas = p.orcamento.reduce((s, o) => s + Number(o.despesa_prevista), 0);
-    const receitas = p.orcamento.reduce((s, o) => s + Number(o.receita_prevista), 0);
-    const diarias = Number(p.diarias_valor);
-    return {
-      id: p.id,
-      numero: p.numero,
-      ano: p.ano,
-      competicao: p.competicao,
-      etapa: p.etapa,
-      cidade: p.cidade,
-      uf: p.uf,
-      data_inicio: p.data_inicio,
-      data_fim: p.data_fim,
-      responsavel: p.responsavel,
-      situacao: p.situacao,
-      diarias_valor: diarias,
-      modalidade: umOuNada(p.modalidade),
-      custo_clube: Math.round((despesas - receitas + diarias) * 100) / 100,
-      anexos: (p.anexos as unknown as { count: number }[])[0]?.count ?? 0,
-    };
-  });
+  return (data ?? []).map(paraResumo);
+}
+
+/**
+ * Projetos que começam entre duas datas, seja qual for o ano do número: o
+ * 181-26 pode acontecer em janeiro de 2027.
+ */
+export async function listarProjetosPorData(de: string, ate: string): Promise<ProjetoResumo[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("projetos")
+    .select(COLUNAS_RESUMO)
+    .gte("data_inicio", de)
+    .lte("data_inicio", ate)
+    .order("data_inicio")
+    .order("numero");
+  falhou("projetos do calendário", error);
+  return (data ?? []).map(paraResumo);
+}
+
+/** Quantos projetos do ano ainda não têm data (e por isso não vão ao calendário). */
+export async function contarProjetosSemData(ano: number): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("projetos")
+    .select("id", { count: "exact", head: true })
+    .eq("ano", ano)
+    .neq("situacao", "cancelado")
+    .is("data_inicio", null);
+  falhou("projetos sem data", error);
+  return count ?? 0;
+}
+
+type LinhaResumo = Omit<ProjetoResumo, "modalidade" | "custo_clube" | "anexos"> & {
+  modalidade: { id: string; nome: string } | { id: string; nome: string }[] | null;
+  orcamento: { despesa_prevista: number; receita_prevista: number }[];
+  anexos: unknown;
+};
+
+function paraResumo(p: LinhaResumo): ProjetoResumo {
+  const despesas = p.orcamento.reduce((s, o) => s + Number(o.despesa_prevista), 0);
+  const receitas = p.orcamento.reduce((s, o) => s + Number(o.receita_prevista), 0);
+  const diarias = Number(p.diarias_valor);
+  return {
+    id: p.id,
+    numero: p.numero,
+    ano: p.ano,
+    competicao: p.competicao,
+    etapa: p.etapa,
+    cidade: p.cidade,
+    uf: p.uf,
+    data_inicio: p.data_inicio,
+    data_fim: p.data_fim,
+    responsavel: p.responsavel,
+    situacao: p.situacao,
+    diarias_valor: diarias,
+    qtd_atletas: p.qtd_atletas,
+    modalidade: umOuNada(p.modalidade),
+    custo_clube: Math.round((despesas - receitas + diarias) * 100) / 100,
+    anexos: (p.anexos as { count: number }[])[0]?.count ?? 0,
+  };
 }
 
 export async function buscarProjeto(id: string): Promise<Projeto | null> {

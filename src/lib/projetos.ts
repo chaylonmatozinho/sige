@@ -1,12 +1,13 @@
 // Regras dos projetos que não dependem do banco (testadas em projetos.test.ts).
 
+/** `cor`: bolinha; `fundo`: tom claro para faixas com texto (Calendário). */
 export const SITUACOES = [
-  { id: "elaboracao", rotulo: "Em elaboração", cor: "bg-slate-400" },
-  { id: "aprovado", rotulo: "Aprovado", cor: "bg-sky-500" },
-  { id: "em_andamento", rotulo: "Em andamento", cor: "bg-amber-500" },
-  { id: "prestacao_contas", rotulo: "Prestação de contas", cor: "bg-violet-500" },
-  { id: "finalizado", rotulo: "Finalizado", cor: "bg-marca-600" },
-  { id: "cancelado", rotulo: "Cancelado", cor: "bg-red-400" },
+  { id: "elaboracao", rotulo: "Em elaboração", cor: "bg-slate-400", fundo: "bg-slate-200" },
+  { id: "aprovado", rotulo: "Aprovado", cor: "bg-sky-500", fundo: "bg-sky-100" },
+  { id: "em_andamento", rotulo: "Em andamento", cor: "bg-amber-500", fundo: "bg-amber-200" },
+  { id: "prestacao_contas", rotulo: "Prestação de contas", cor: "bg-violet-500", fundo: "bg-violet-200" },
+  { id: "finalizado", rotulo: "Finalizado", cor: "bg-marca-600", fundo: "bg-marca-100" },
+  { id: "cancelado", rotulo: "Cancelado", cor: "bg-red-400", fundo: "bg-red-100" },
 ] as const;
 
 export type Situacao = (typeof SITUACOES)[number]["id"];
