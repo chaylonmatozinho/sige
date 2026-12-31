@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   House,
   SquareKanban,
+  CalendarDays,
   Layers,
   Landmark,
   Tags,
@@ -20,8 +21,9 @@ import { cx } from "./ui";
 const itens = [
   { href: "/", rotulo: "Início", curto: "Início", icone: House },
   { href: "/projetos", rotulo: "Projetos", curto: "Projetos", icone: SquareKanban },
+  { href: "/calendario", rotulo: "Calendário", curto: "Calendário", icone: CalendarDays },
   { href: "/gastos", rotulo: "Gastos", curto: "Gastos", icone: ChartColumn },
-  { href: "/centros-custo", rotulo: "Centros de custo", curto: "Centros", icone: Landmark },
+  { href: "/centros-custo", rotulo: "Centros de custo", icone: Landmark },
   { href: "/modalidades", rotulo: "Modalidades", icone: Layers },
   { href: "/categorias", rotulo: "Categorias", icone: Tags },
 ];
